@@ -2904,8 +2904,6 @@
   input[type=password]:focus, input[type=tel]:focus{
     outline:2px solid var(--seal-line); outline-offset:1px; border-color:var(--seal-line);
   }
-  #loginPin{ text-align:center; letter-spacing:.52em; font-size:20px; font-weight:800; padding:9px 12px; }
-  #loginPin::placeholder{ letter-spacing:.3em; font-weight:600; }
   .login-go{ width:100%; margin-top:18px; padding:15px 16px; }
   .login-note{ margin:11px 2px 0; font-size:11px; line-height:1.55; color:var(--ink-soft); }
 
@@ -2959,35 +2957,22 @@
       <span class="lb-text"><b>WEZEST</b><i>10 CORE LOUNGE</i></span>
     </div>
     <h2 id="loginTitle">우리 팀 라운지에<br>오신 걸 환영해요</h2>
-    <p class="login-sub">이름과 4자리 비밀번호만 있으면 바로 들어올 수 있어요.<br>처음이면 그 자리에서 가입되고, 다음부터는 같은 이름·비밀번호로 들어와요.</p>
+    <p class="login-sub">이름과 우리 팀 입장코드만 입력하면 바로 들어올 수 있어요.</p>
 
     <label class="field">
-      <span>이름 (닉네임)</span>
+      <span>이름</span>
       <input id="loginName" type="text" maxlength="16" placeholder="예: 하연" autocomplete="nickname" autocapitalize="off" spellcheck="false">
     </label>
 
     <label class="field">
-      <span>4자리 비밀번호</span>
-      <input id="loginPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="••••" autocomplete="off">
+      <span>팀 입장코드</span>
+      <input id="loginCode" type="text" maxlength="20" placeholder="팀 입장코드 입력" autocomplete="off" autocapitalize="off" spellcheck="false">
     </label>
-
-    <label class="field" id="loginCodeField">
-      <span>팀 입장 코드 <small>기본 10core</small></span>
-      <input id="loginCode" type="text" maxlength="20" value="10core" placeholder="10core" autocomplete="off" autocapitalize="off" spellcheck="false">
-    </label>
-
-    <div class="field" id="loginGenderField" hidden>
-      <span>내 캐릭터 <small>라운지에 이 모습으로 서요</small></span>
-      <div class="gnd-row" id="loginGenderRow">
-        <button class="gnd-btn on" type="button" data-gender="female"><span class="em">👩</span>여자 캐릭터</button>
-        <button class="gnd-btn" type="button" data-gender="male"><span class="em">👨</span>남자 캐릭터</button>
-      </div>
-    </div>
 
     <p class="err" id="loginErr" hidden></p>
 
     <button class="primary login-go" id="loginGo" type="button">들어가기</button>
-    <p class="login-note">비밀번호를 잊으면 라운지 방장에게 말해 주세요. 새 이름으로 들어가면 새 계정이 만들어져요.</p>
+    <p class="login-note">우리 팀 공통 입장코드만 넣으면 같은 이름으로 언제든 이어서 쓸 수 있어요.</p>
   </div>
 </div>
 
@@ -3698,12 +3683,6 @@
   function hideLogin(){
     $("loginScrim").hidden = true;
     loginErr("");
-    $("loginGenderField").hidden = true;
-  }
-
-  function loginGender(){
-    var b = $("loginGenderRow").querySelector(".gnd-btn.on");
-    return b ? b.getAttribute("data-gender") : "female";
   }
 
   function afterLogin(user){
@@ -3713,7 +3692,6 @@
       localStorage.setItem("wezest_name", (user && user.name) || ($("loginName").value || "").trim());
     }catch(e){}
     hideLogin();
-    $("loginPin").value = "";
     return refreshMine().then(function(m){
       if (!m) return;
       if (!m.profile && !S.readOnly) openProfile(true);
@@ -3724,10 +3702,9 @@
   function doLogin(){
     if (S.loginBusy) return;
     var name = ($("loginName").value || "").replace(/\s+/g, " ").trim();
-    var pin = ($("loginPin").value || "").trim();
     var code = ($("loginCode").value || "").trim();
-    if (!name){ loginErr("이름을 한 글자 이상 적어 주세요"); return; }
-    if (!/^\d{4}$/.test(pin)){ loginErr("4자리 숫자 비밀번호를 넣어 주세요"); return; }
+    if (!name){ loginErr("이름을 입력해 주세요"); return; }
+    if (!code){ loginErr("팀 입장코드를 입력해 주세요"); return; }
 
     S.loginBusy = true;
     var btn = $("loginGo");
@@ -3735,39 +3712,19 @@
     btn.textContent = "들어가는 중…";
     loginErr("");
 
-    // 처음 보는 이름이면 캐릭터를 한 번 물어본다. (이미 있는 이름이면 바로 입장)
-    var askGender = !$("loginGenderField").hidden;
-    var known = askGender
-      ? Promise.resolve(true)
-      : api("GET", "api/auth/check?name=" + encodeURIComponent(name))
-          .then(function(r){ return !!(r && r.exists); })
-          .catch(function(){ return true; });
-
-    known.then(function(exists){
-      if (!exists){
-        $("loginGenderField").hidden = false;
-        loginErr("처음 오셨네요! 라운지에서 쓸 캐릭터를 고르고 한 번 더 눌러 주세요");
-        return null;
-      }
-      return api("POST", "api/auth/login", {
-        name: name, pin: pin, team_code: code,
-        gender: askGender ? loginGender() : null
-      });
-    }).then(function(res){
-      if (!res) return null;
-      return afterLogin((res && res.user) || { name: name });
-    }).catch(function(err){
-      if (err && err.json && err.json.need_gender){
-        $("loginGenderField").hidden = false;
-        loginErr("처음 오셨네요! 캐릭터를 고른 뒤 한 번 더 눌러 주세요");
-      } else {
+    // 팀 코드가 맞으면 바로 입장.  처음 보는 이름이면 서버가 그 자리에서 계정을 만든다.
+    api("POST", "api/auth/login", { name: name, team_code: code })
+      .then(function(res){
+        return afterLogin((res && res.user) || { name: name });
+      })
+      .catch(function(err){
         loginErr((err && err.message) || "들어가지 못했어요. 잠시 뒤 다시 해 주세요");
-      }
-    }).then(function(){
-      S.loginBusy = false;
-      btn.disabled = false;
-      btn.textContent = "들어가기";
-    });
+      })
+      .then(function(){
+        S.loginBusy = false;
+        btn.disabled = false;
+        btn.textContent = "들어가기";
+      });
   }
 
   function doLogout(){
@@ -10994,23 +10951,12 @@
     var nameI = $("loginName");
     if (nameI) nameI.value = localStorage.getItem("wezest_name") || "";
     if ($("loginGo")) $("loginGo").addEventListener("click", doLogin);
-    if ($("loginGenderRow")){
-      $("loginGenderRow").addEventListener("click", function(ev){
-        var b = ev.target.closest ? ev.target.closest("button[data-gender]") : null;
-        if (!b) return;
-        var all = $("loginGenderRow").querySelectorAll(".gnd-btn");
-        for (var i = 0; i < all.length; i++) all[i].classList.toggle("on", all[i] === b);
-      });
-    }
-    ["loginName", "loginPin", "loginCode"].forEach(function(id){
+    ["loginName", "loginCode"].forEach(function(id){
       var n = $(id);
       if (!n) return;
       n.addEventListener("keydown", function(ev){
         if (ev.key === "Enter"){ ev.preventDefault(); doLogin(); }
       });
-    });
-    if ($("loginPin")) $("loginPin").addEventListener("input", function(){
-      this.value = (this.value || "").replace(/[^0-9]/g, "").slice(0, 4);
     });
     if ($("logoutBtn")) $("logoutBtn").addEventListener("click", doLogout);
 

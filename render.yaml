@@ -12,9 +12,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.6"
-      # 팀 입장 코드 (앱을 열 때 입력하는 코드). 바꾸고 싶으면 여기 값을 고치세요.
+      # 팀 입장 코드 (앱을 열 때 입력하는 코드, 대소문자 구분 없음). 바꾸고 싶으면 여기 값을 고치세요.
       - key: TEAM_CODE
-        value: "10core"
+        value: "wezest"
       # 방장(약속·화상방 링크를 지울 수 있는 사람)을 이름으로 고정하고 싶을 때
       # - key: OWNER_NAME
       #   value: "하연"

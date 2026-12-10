@@ -1,7 +1,8 @@
 """WEZEST 10 CORE — shared stamp-card backend (standalone web app).
 
 Runs on its own: Flask serves the page, the icons and the API, and everyone who
-opens the link signs in with a name + 4-digit PIN.  No Pickle app needed.
+opens the link signs in with a name + the team's shared entrance code.
+No Pickle app needed.
 """
 
 import base64
@@ -26,15 +27,15 @@ DB_PATH = os.path.join(DATA_DIR, "data.sqlite3")
 # ---------------------------------------------------------------- 웹 로그인 설정
 COOKIE_NAME = "wezest_session"
 SESSION_DAYS = 90
-# 팀 입장 코드: 기본 10core.  비우면( TEAM_CODE= ) 코드 없이 이름+PIN 만으로 입장.
-TEAM_CODE = os.environ.get("TEAM_CODE", "10core")
+# 팀 입장 코드: 기본 wezest.  대소문자 구분 없이 받는다(wezest / WEZEST).
+# 비우면( TEAM_CODE= ) 코드 없이 이름만으로 입장.
+TEAM_CODE = os.environ.get("TEAM_CODE", "wezest")
 # 픽앱(미니앱) 프록시가 붙여 주는 X-User 헤더를 허용할지.  공개 웹에서는 꺼 둔다.
 ALLOW_HEADER_AUTH = os.environ.get("ALLOW_HEADER_AUTH", "0") == "1"
 # 이 이름으로 들어온 사람을 방장(owner)으로 둔다 (선택).
 OWNER_NAME = os.environ.get("OWNER_NAME", "").strip()
 
-PIN_TRIES = 8              # 같은 이름으로 연속 실패 허용 횟수
-PIN_LOCK_MINUTES = 10      # 넘으면 잠그는 시간
+GENDERS_DEFAULT = "female"  # 처음 가입한 사람의 캐릭터(프로필에서 바꿀 수 있다)
 
 TOTAL = 10
 EMOJIS = ["🔥", "🌟", "🌿", "🎀", "☀️", "💛", "🍀", "🌙", "⚡", "🌸", "🐣", "💎"]
@@ -2038,29 +2039,8 @@ def _set_session_cookie(resp, token):
     return resp
 
 
-def _clear_fails(conn, key):
-    conn.execute("DELETE FROM login_fails WHERE name_key=?", (key,))
-    conn.commit()
-
-
-def _bump_fails(conn, key):
-    now = now_kst()
-    row = conn.execute("SELECT n, until FROM login_fails WHERE name_key=?", (key,)).fetchone()
-    n = (int(row["n"]) if row else 0) + 1
-    until = ""
-    if n >= PIN_TRIES:
-        until = (now + timedelta(minutes=PIN_LOCK_MINUTES)).isoformat(timespec="seconds")
-        n = 0
-    conn.execute(
-        "INSERT INTO login_fails(name_key, n, until) VALUES(?,?,?) "
-        "ON CONFLICT(name_key) DO UPDATE SET n=excluded.n, until=excluded.until",
-        (key, n, until),
-    )
-    conn.commit()
-    return bool(until)
-
-
-def _make_account(conn, name, pin, gender):
+def _make_account(conn, name, gender):
+    """처음 보는 이름으로 들어온 사람의 계정을 만든다.  비밀번호는 두지 않는다."""
     key = name_key(name)
     uid = "u" + secrets.token_hex(6)
     salt = secrets.token_hex(16)
@@ -2068,7 +2048,7 @@ def _make_account(conn, name, pin, gender):
     conn.execute(
         "INSERT INTO auth_users(uid, name, name_key, pin_hash, pin_salt, created_at, seen_at) "
         "VALUES(?,?,?,?,?,?,?)",
-        (uid, name, key, hash_pin(pin, salt), salt, ts, ts),
+        (uid, name, key, hash_pin(secrets.token_hex(16), salt), salt, ts, ts),
     )
     conn.execute(
         "INSERT INTO profiles(uid, name, emoji, gender, updated_at) VALUES(?,?,?,?,?) "
@@ -2109,38 +2089,32 @@ def api_auth_check():
 
 @app.post("/api/auth/login")
 def api_auth_login():
-    """이름 + 4자리 PIN 으로 입장.  처음 보는 이름이면 그 자리에서 가입한다."""
+    """이름 + 팀 공통 입장코드로 입장.  처음 보는 이름이면 그 자리에서 가입한다.
+
+    팀 코드가 맞으면 이름만으로 들어온다.  같은 이름은 늘 같은 계정(기록·코인·옷장)으로 이어진다.
+    (예전 앱이 pin 을 보내면 팀 코드로 받아 준다.)
+    """
     body = request.get_json(silent=True) or {}
-    name = clean_name(body.get("name"))
-    if not name:
-        return fail("이름을 한 글자 이상 적어 주세요")
-    pin = str(body.get("pin") or "").strip()
-    if not re.fullmatch(r"\d{4}", pin):
-        return fail("4자리 숫자 비밀번호를 넣어 주세요")
-    code = str(body.get("team_code") or "").strip()
+    code = str(body.get("team_code") or body.get("pin") or "").strip()
     if TEAM_CODE and not hmac.compare_digest(
         code.lower().encode("utf-8"), TEAM_CODE.strip().lower().encode("utf-8")
     ):
-        return fail("팀 입장 코드가 맞지 않아요")
+        return fail("팀 입장코드가 맞지 않아요", 401)
+    name = clean_name(body.get("name"))
+    if not name:
+        return fail("이름을 입력해 주세요")
     gender = body.get("gender")
+    if gender not in GENDERS:
+        gender = GENDERS_DEFAULT
 
     key = name_key(name)
     conn = db()
     try:
         now = now_kst()
-        lock = conn.execute(
-            "SELECT until FROM login_fails WHERE name_key=?", (key,)
-        ).fetchone()
-        if lock and lock["until"] and lock["until"] > now.isoformat(timespec="seconds"):
-            return fail("비밀번호를 여러 번 틀렸어요. %d분 뒤에 다시 해 주세요." % PIN_LOCK_MINUTES, 429)
-
         row = conn.execute(
-            "SELECT uid, pin_hash, pin_salt FROM auth_users WHERE name_key=?", (key,)
+            "SELECT uid FROM auth_users WHERE name_key=?", (key,)
         ).fetchone()
         if row:
-            if not hmac.compare_digest(row["pin_hash"], hash_pin(pin, row["pin_salt"])):
-                _bump_fails(conn, key)
-                return fail("비밀번호가 맞지 않아요. 다시 한 번 확인해 주세요.", 401)
             uid = row["uid"]
             conn.execute(
                 "UPDATE auth_users SET seen_at=? WHERE uid=?",
@@ -2149,21 +2123,20 @@ def api_auth_login():
             conn.commit()
             fresh = False
         else:
-            if gender not in GENDERS:
-                return jsonify(
-                    ok=False,
-                    need_gender=True,
-                    error="처음 오셨네요! 라운지에서 쓸 캐릭터를 골라 주세요",
-                ), 400
             try:
-                uid = _make_account(conn, name, pin, gender)
+                uid = _make_account(conn, name, gender)
+                fresh = True
             except sqlite3.IntegrityError:
-                # 같은 이름으로 두 사람이 동시에 가입한 경우
+                # 같은 이름으로 두 사람이 동시에 들어온 경우 → 먼저 만들어진 계정으로 보낸다
                 conn.rollback()
-                return fail("방금 같은 이름으로 가입했어요. 한 번 더 눌러 주세요", 409)
-            fresh = True
+                row = conn.execute(
+                    "SELECT uid FROM auth_users WHERE name_key=?", (key,)
+                ).fetchone()
+                if not row:
+                    return fail("계정을 만들지 못했어요. 잠시 뒤 다시 해 주세요", 500)
+                uid = row["uid"]
+                fresh = False
 
-        _clear_fails(conn, key)
         token = start_session(conn, uid)
         data = signed_in_payload(conn, uid)
         resp = jsonify(ok=True, fresh=fresh, user=data)
