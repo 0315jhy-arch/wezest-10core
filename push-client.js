@@ -292,6 +292,8 @@
       else guideUnsupported();
       return;
     }
+    /* 아이폰 사파리 탭에서는 홈 화면 앱으로 열어야 한다 — 권한을 묻기 전에 안내 먼저 */
+    if (isIOS() && !standalone()) { guideIOS(); return; }
     if (Notification.permission === "denied") { guideBlocked(); return; }
 
     S.busy = true; paint();
