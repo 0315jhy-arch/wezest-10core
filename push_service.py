@@ -116,9 +116,10 @@ def ensure_tables(conn):
 
 
 # ------------------------------------------------------------- VAPID 키
-PUB_KEY = "vapid_public_key"
+PUB_KEY = "vapid_public_key"          # 예전 방식(낱개 행) — 읽기만 한다
 PRIV_KEY = "vapid_private_key"
 SUB_KEY = "vapid_claims_sub"
+PAIR_KEY = "vapid_keypair"            # 지금 방식: 짝을 한 줄(JSON)로 — 한 번에 원자적으로 정해진다
 DEFAULT_SUB = "mailto:wezest10core@example.com"   # VAPID 표준이 요구하는 연락처
 
 
@@ -159,22 +160,43 @@ def _settings_read(conn):
     return {r["key"]: (r["value"] or "") for r in rows}
 
 
-def _settings_write(conn, values):
-    ts = _iso()
-    for key, val in values.items():
-        conn.execute(
-            "INSERT INTO settings(key, value, by_uid, updated_at) VALUES(?,?,?,?) "
-            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-            (key, val, "push", ts),
-        )
-    conn.commit()
+def _pair_get(conn):
+    """저장된 키 짝(JSON 한 줄)을 읽는다.  없거나 깨졌으면 None."""
+    try:
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (PAIR_KEY,)).fetchone()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return None
+    if not row or not row["value"]:
+        return None
+    try:
+        data = json.loads(row["value"])
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    priv, pub = str(data.get("private") or ""), str(data.get("public") or "")
+    if not priv or not pub:
+        return None
+    if _public_of(priv) != pub:          # 짝이 아긋난 줄은 믿지 않는다
+        return None
+    return {"private": priv, "public": pub, "sub": str(data.get("sub") or DEFAULT_SUB)}
 
 
 def vapid(conn):
     """VAPID 키를 돌려준다.  처음이면 만들어 DB 에 저장한다.
 
+    짝(비밀키+공개키)을 **settings 의 한 줄(JSON)** 로 넣고, 그 줄은 한 번 정해지면
+    바꾸지 않는다.  두 워커가 동시에 처음 켜져도 INSERT ... ON CONFLICT DO NOTHING
+    가 한쪽만 통과시키므로, 모두 같은 짝을 쓰게 된다.
+    (낱개 행으로 따로 넣으면 서로 다른 워커의 공개키와 비밀키가 섞여,
+      브라우저가 받은 공개키와 실제 서명 키가 달라져 알림이 거절될 수 있다.)
+
     환경변수(VAPID_PUBLIC_KEY · VAPID_PRIVATE_KEY · VAPID_CLAIMS_SUB)가 있으면
-    그 값을 우선 쓰고, 없으면 DB 에 있는 것을 쓰고, 그것도 없으면 새로 만든다.
+    그 값을 먼저 쓴다.
     """
     env_pub = (_DEPS.get("public_key") or "").strip()
     env_priv = (_DEPS.get("private_key") or "").strip()
@@ -183,24 +205,44 @@ def vapid(conn):
     if env_priv and env_pub:
         return {"public": env_pub, "private": env_priv, "sub": env_sub or DEFAULT_SUB}
 
-    rows = _settings_read(conn)
-    pub, priv = rows.get(PUB_KEY, ""), rows.get(PRIV_KEY, "")
-    sub = env_sub or rows.get(SUB_KEY, "") or DEFAULT_SUB
-    if priv and pub and _public_of(priv) == pub:
-        return {"public": pub, "private": priv, "sub": sub}
+    saved = _pair_get(conn)
+    if saved:
+        return {"public": saved["public"], "private": saved["private"],
+                "sub": env_sub or saved["sub"]}
 
-    if not HAVE_CRYPTO:
-        raise RuntimeError("cryptography 가 없어 VAPID 키를 만들 수 없어요")
+    # 예전에 낱개 행으로 저장해 둔 짝이 있으면 그대로 이어서 쓴다
+    legacy = _settings_read(conn)
+    old_priv, old_pub = legacy.get(PRIV_KEY, ""), legacy.get(PUB_KEY, "")
+    sub = env_sub or legacy.get(SUB_KEY, "") or DEFAULT_SUB
+    if old_priv and old_pub and _public_of(old_priv) == old_pub:
+        priv, pub = old_priv, old_pub
+    else:
+        if not HAVE_CRYPTO:
+            raise RuntimeError("cryptography 가 없어 VAPID 키를 만들 수 없어요")
+        priv, pub = _new_pair()
 
-    priv, pub = _new_pair()
-    _settings_write(conn, {PRIV_KEY: priv, PUB_KEY: pub, SUB_KEY: sub})
+    blob = json.dumps({"private": priv, "public": pub, "sub": sub})
+    conn.execute(
+        "INSERT INTO settings(key, value, by_uid, updated_at) VALUES(?,?,?,?) "
+        "ON CONFLICT(key) DO NOTHING",
+        (PAIR_KEY, blob, "push", _iso()),
+    )
+    conn.commit()
 
-    # 다른 워커가 동시에 만들었으면 그 키를 따른다 (짝이 맞는 것만)
-    rows = _settings_read(conn)
-    other_priv, other_pub = rows.get(PRIV_KEY, ""), rows.get(PUB_KEY, "")
-    if other_priv and other_pub and _public_of(other_priv) == other_pub:
-        priv, pub = other_priv, other_pub
-    return {"public": pub, "private": priv, "sub": rows.get(SUB_KEY) or sub}
+    saved = _pair_get(conn)             # 다른 워커가 먼저 넣었으면 그 짝을 따른다
+    if saved:
+        return {"public": saved["public"], "private": saved["private"],
+                "sub": env_sub or saved["sub"]}
+
+    # 저장된 줄이 깨져 있던 경우에만 내가 만든 짝으로 고친다
+    try:
+        conn.execute(
+            "UPDATE settings SET value=?, updated_at=? WHERE key=?", (blob, _iso(), PAIR_KEY)
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+    return {"public": pub, "private": priv, "sub": sub}
 
 
 # --------------------------------------------------------------- 구독 보관
@@ -422,7 +464,7 @@ def _drop_dead(endpoints):
             pass
 
 
-def send_test(uid, actor_name=""):
+def send_test(uid):
     """내 기기로만 시험 발송.  (sent, failed) 를 돌려준다."""
     if not configured():
         return 0, 0

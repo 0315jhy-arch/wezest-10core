@@ -373,9 +373,12 @@
 
   /* 시작할 때: 이미 켜 둔 기기인지 서버에 물어보고 버튼 모양을 맞춘다.
      (브라우저 구독은 남아 있는데 서버 기록이 비었으면 조용히 다시 알린다.) */
-  function sync() {
+  function sync(force) {
     if (!supported()) { paint(); return; }
     if (Notification.permission !== "granted") { paint(); return; }
+    var now = Date.now();
+    if (!force && S.syncedAt && now - S.syncedAt < 10 * 60 * 1000) { paint(); return; }
+    S.syncedAt = now;
     ensureReg()
       .then(function (reg) { return reg.pushManager.getSubscription(); })
       .then(function (sub) {
@@ -412,7 +415,10 @@
     }
     sync();
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && !S.busy) sync();
+      if (document.visibilityState !== "visible" || S.busy) return;
+      var scrim = $("loginScrim");
+      if (scrim && !scrim.hidden) return;        /* 로그인 전에는 서버에 묻지 않는다 */
+      sync();
     });
   }
 
