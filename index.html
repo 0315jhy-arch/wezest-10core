@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F6EFE1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#151210" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14110E" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <script src="push-client.js" defer></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,39 +19,47 @@
 <title>WEZEST 10코어 라운지</title>
 <style>
   :root{
-    --paper:#F6EFE1;
-    --paper-2:#FDF8EE;
-    --card:#FFFCF5;
-    --ink:#2A211B;
-    --ink-soft:#84725E;
-    --line:#E5D8C3;
-    --line-soft:#EFE5D4;
-    --seal:#C0392B;
-    --seal-wash:#FAE6E0;
-    --seal-line:#EEC3B9;
-    --gold:#B8892F;
-    --gold-wash:#F7ECCF;
-    --chip:rgba(90,66,40,.055);
-    --dots:rgba(140,110,70,.07);
-    --shadow:0 1px 0 rgba(90,66,40,.05), 0 10px 24px -16px rgba(90,66,40,.55);
+    --paper:#F4EFE6;
+    --paper-2:#FBF8F1;
+    --card:#FFFDF8;
+    --ink:#241C15;
+    --ink-soft:#8A7A68;
+    --line:#E3D9C8;
+    --line-soft:#EEE6D8;
+    --seal:#B23A2E;
+    --seal-wash:#F7E9E4;
+    --seal-line:#E4C4B8;
+    --gold:#A9822F;
+    --gold-wash:#F3EAD2;
+    --gold-line:rgba(169,130,47,.42);
+    --espresso:#2B211A;
+    --espresso-2:#3A2C22;
+    --chip:rgba(74,56,38,.055);
+    --dots:rgba(140,110,70,.028);
+    --shadow:0 1px 2px rgba(59,42,26,.04), 0 14px 30px -20px rgba(59,42,26,.38);
+    --shadow-lg:0 2px 4px rgba(59,42,26,.05), 0 26px 48px -26px rgba(59,42,26,.45);
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --paper:#151210;
-      --paper-2:#1D1915;
-      --card:#241E19;
-      --ink:#F1E7D8;
-      --ink-soft:#A4927C;
-      --line:#3A2F27;
-      --line-soft:#2D251F;
-      --seal:#E4695A;
-      --seal-wash:#3B2420;
-      --seal-line:#5A322B;
-      --gold:#D9B15E;
-      --gold-wash:#332B1B;
-      --chip:rgba(255,255,255,.06);
-      --dots:rgba(255,240,220,.05);
-      --shadow:0 10px 24px -16px rgba(0,0,0,.9);
+      --paper:#14110E;
+      --paper-2:#1B1713;
+      --card:#221C17;
+      --ink:#F2E9DA;
+      --ink-soft:#A99A86;
+      --line:#382E25;
+      --line-soft:#2B231C;
+      --seal:#DE7A68;
+      --seal-wash:#37231F;
+      --seal-line:#57352E;
+      --gold:#D3AC5C;
+      --gold-wash:#2F281A;
+      --gold-line:rgba(211,172,92,.4);
+      --espresso:#0F0C0A;
+      --espresso-2:#1E1712;
+      --chip:rgba(255,244,226,.055);
+      --dots:rgba(255,240,220,.02);
+      --shadow:0 14px 30px -20px rgba(0,0,0,.85);
+      --shadow-lg:0 26px 48px -26px rgba(0,0,0,.9);
     }
   }
 
@@ -580,7 +588,7 @@
     border-radius:46% 46% 36% 36% / 32% 32% 68% 68%;
     background:
       radial-gradient(72% 60% at 28% 18%, rgba(255,255,255,.52), rgba(255,255,255,0) 64%),
-      linear-gradient(166deg, hsl(var(--hue) 58% 75%) 0%, hsl(var(--hue) 50% 58%) 56%, hsl(var(--hue) 44% 42%) 100%);
+      linear-gradient(166deg, hsl(var(--hue) 38% 76%) 0%, hsl(var(--hue) 34% 59%) 56%, hsl(var(--hue) 30% 43%) 100%);
     box-shadow: inset -3px -4px 7px rgba(60,30,10,.24), inset 2px 2px 5px rgba(255,255,255,.38),
                 0 2px 3px -2px rgba(60,30,10,.32);
   }
@@ -630,13 +638,13 @@
     display:none; position:absolute; left:50%; top:62%; width:92%; height:34%; z-index:2;
     transform:translateX(-50%);
     border-radius:14% 14% 46% 46% / 6% 6% 94% 94%;
-    background:linear-gradient(170deg,#F8C0D2,#E07CA0 62%,#BC557B);
+    background:linear-gradient(170deg,#EFC3CF,#CF8CA4 62%,#AC6B82);
     box-shadow:inset -3px -4px 8px rgba(80,20,40,.2);
   }
   .ch .hood{
     display:none; position:absolute; left:50%; top:39%; width:74%; height:22%; z-index:4;
     transform:translateX(-50%); border-radius:50% 50% 44% 44% / 68% 68% 32% 32%;
-    background:linear-gradient(180deg,#FFC0AD,#D9715A);
+    background:linear-gradient(180deg,#EFC0B0,#C97E68);
     box-shadow:inset 0 -2px 4px rgba(120,40,20,.2);
   }
   .ch .arm{
@@ -3561,6 +3569,227 @@
   .hn-hand_headphone .h2{ display:block; left:16%; top:34%; width:68%; height:22%;
     background:radial-gradient(circle at 12% 50%,#4A5568 0 16%,transparent 17%),
       radial-gradient(circle at 88% 50%,#4A5568 0 16%,transparent 17%); }
+
+  /* ================================================================
+     프리미엄 리디자인 — 아이보리 · 딥 에스프레소 · 절제된 골드
+     호텔 라운지 / 프리미엄 멤버십 톤. 구조·기능은 그대로, 마감만 정제.
+     ================================================================ */
+  body{
+    background-image:
+      radial-gradient(120% 70% at 50% -10%, rgba(255,252,244,.9), rgba(255,252,244,0) 60%),
+      radial-gradient(var(--dots) 1px, transparent 1.4px);
+    background-size:auto, 14px 14px;
+    letter-spacing:-.011em;
+  }
+  @media (prefers-color-scheme: dark){
+    body{
+      background-image:
+        radial-gradient(120% 70% at 50% -10%, rgba(255,232,196,.07), rgba(255,232,196,0) 60%),
+        radial-gradient(var(--dots) 1px, transparent 1.4px);
+    }
+  }
+  .wrap{ padding-top:20px; }
+
+  /* 타이포그래피 — 둥근 디스플레이 폰트 대신 단정한 위계 */
+  h1.title, .sc-head h2, .panel-head h2, .sheet h3, .login-card h2{
+    font-family:Pretendard, -apple-system, sans-serif;
+    font-weight:800; letter-spacing:-.028em;
+  }
+  h1.title{ font-size:27px; line-height:1.22; margin-top:16px; }
+  h1.title em{ color:var(--gold); }
+  .brand{ letter-spacing:.3em; font-size:9.5px; color:var(--gold); }
+  .hero-sub{ font-size:12.5px; }
+  .sc-head h2, .panel-head h2{ font-size:16px; }
+  .sheet h3{ font-size:18px; }
+
+  /* 헤더 프로필 칩 */
+  .me{
+    border-color:var(--line-soft); padding:4px 12px 4px 5px;
+    box-shadow:0 6px 16px -12px rgba(59,42,26,.45);
+  }
+  .me .ava{ background:var(--gold-wash); border-color:var(--gold-line); }
+
+  /* 오늘의 코어 — 딥 에스프레소 패널 + 골드 */
+  .meter{
+    background:linear-gradient(150deg, var(--espresso-2), var(--espresso) 62%);
+    border:1px solid rgba(216,190,138,.28);
+    border-radius:22px; padding:16px 17px;
+    box-shadow:var(--shadow-lg), inset 0 1px 0 rgba(255,240,214,.09);
+    color:#F5EDDC;
+  }
+  .meter-cap{ color:rgba(245,237,220,.62); letter-spacing:.14em; font-size:9px; font-weight:700; }
+  .meter-num{ font-family:Pretendard, sans-serif; }
+  .meter-num b{ color:#E8CF96; font-weight:800; letter-spacing:-.03em; }
+  .meter-num span{ color:rgba(245,237,220,.6); }
+  .segbar{ gap:3px; }
+  .segbar i{ height:6px; border-radius:99px; background:rgba(245,237,220,.16); }
+  .segbar i.on{ background:linear-gradient(90deg,#D9B96E,#B98F3E); }
+  .meter .chip{ background:rgba(245,237,220,.09); color:rgba(245,237,220,.72); }
+  .meter .chip b{ color:#F5EDDC; }
+
+  /* 카드 공통 마감 */
+  .stampcard, .fi, .team-card, .rank-row, .shop-item, .promo-card,
+  .qn-card, .poster-card, .award-row, .ck-item{
+    border-color:var(--line-soft);
+    box-shadow:var(--shadow);
+  }
+  .stampcard{ border-radius:24px; padding:17px 15px 15px; }
+  .fi{ border-radius:20px; padding:14px 15px; }
+  .team-card{ border-radius:20px; }
+  .rank-row{ border-radius:16px; box-shadow:none; }
+  .rank-row.mine{ border-color:var(--gold-line); background:var(--gold-wash); }
+  .rank-bar i{ background:linear-gradient(90deg,#D9B96E,#A9822F); opacity:1; }
+  .rank-num{ color:var(--ink); font-family:Pretendard, sans-serif; font-weight:800; }
+  .tm .v{ font-family:Pretendard, sans-serif; font-weight:800; letter-spacing:-.02em; }
+
+  /* 도장 셀 — 차분한 면, 도장 빨강은 포인트로만 */
+  .grid{ gap:8px; }
+  .cell{
+    background:var(--paper-2); border-color:var(--line-soft);
+    border-radius:17px; padding:12px 50px 12px 13px;
+  }
+  .cell .cell-emoji{ font-size:17px; filter:saturate(.82); }
+  .cell.on{
+    background:linear-gradient(150deg, var(--seal-wash), var(--paper-2));
+    border-color:var(--seal-line);
+    box-shadow:inset 0 0 0 1px rgba(178,58,46,.06);
+  }
+  .cell.on .cell-name{ color:var(--ink); }
+  .cell-note{ border-color:var(--line-soft); border-radius:99px; padding:2px 8px; }
+  .bravo{
+    background:linear-gradient(120deg, var(--gold-wash), var(--paper-2));
+    border:1px solid var(--gold-line); border-radius:17px;
+  }
+  .checkin-btn{
+    border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:17px; padding:14px 15px; box-shadow:var(--shadow);
+  }
+  .checkin-btn .arr{ color:var(--gold); }
+
+  /* 피드 */
+  .ava{ background:var(--gold-wash); border-color:var(--gold-line); }
+  .fi-score{
+    font-family:Pretendard, sans-serif; font-weight:800; color:var(--gold);
+    background:var(--gold-wash); border-color:var(--gold-line);
+  }
+  .fi-photo{ border-radius:15px; border-color:var(--line-soft); }
+  .rbtn{ border-color:var(--line-soft); border-radius:12px; }
+  .rbtn.on{ background:var(--gold-wash); border-color:var(--gold-line); color:var(--ink); }
+  .cmt-wrap{ border-top:1px solid var(--line-soft); }
+  .cmt-send{ background:var(--espresso); border-color:var(--espresso); color:#F5EDDC; border-radius:12px; }
+  .tag{ border-radius:99px; padding:3px 9px; }
+
+  /* 라운지 프레임 · HUD 유리질감 */
+  .roomstage{
+    border-radius:26px; border-color:rgba(120,96,64,.22);
+    box-shadow:var(--shadow-lg);
+    background:linear-gradient(180deg,#F6F0E2 0%,#EFE5D2 62%,#E6D8BE 100%);
+  }
+  .lounge-intro{
+    background:var(--paper-2); border-color:var(--line-soft); border-radius:17px;
+  }
+  .coin-chip{ background:var(--gold-wash); border-color:var(--gold-line); }
+  .coin-chip b{ font-family:Pretendard, sans-serif; font-weight:800; }
+  .lounge-hud, .cam-tools button, .bgm-btn, .room-hint{
+    background:rgba(255,251,242,.82);
+    -webkit-backdrop-filter:blur(12px) saturate(1.15);
+    backdrop-filter:blur(12px) saturate(1.15);
+    border-color:rgba(150,122,84,.26);
+  }
+  .lounge-hud{ border-radius:18px; box-shadow:0 18px 34px -22px rgba(43,30,18,.55); }
+  .lh-btn{ background:var(--espresso); color:#F5EDDC; border-radius:13px; }
+  .lh-eyebrow{ color:var(--gold); }
+  .live-chip{ background:rgba(28,21,16,.78); border-color:rgba(232,207,150,.24); }
+
+  /* 캐릭터 — 부드러운 음영과 윤곽 */
+  .ch .fig{ filter:drop-shadow(0 2px 2.4px rgba(74,52,32,.20)); }
+  .ch .sh{
+    background:radial-gradient(ellipse at 50% 50%, rgba(58,40,24,.30), rgba(58,40,24,0) 70%);
+  }
+  .ch .head{
+    box-shadow:inset -3px -4px 8px rgba(0,0,0,.24), inset 2px 2px 7px rgba(255,255,255,.20),
+               0 2px 4px -1px rgba(60,40,22,.20);
+  }
+  .ch .face{
+    background:radial-gradient(64% 52% at 32% 20%, #FFFBF4 0%, #FCEBDA 52%, #F6DFC8 84%, #F1D8BE 100%);
+  }
+  .ch .eye{
+    background:radial-gradient(circle at 42% 26%, #5C4A3A 0%, #2E2119 42%, #17100B 78%, #0D0906 100%);
+    box-shadow:0 0 0 .5px rgba(70,45,28,.18);
+  }
+  .ch .cheek{ opacity:.55; filter:saturate(.8); }
+  .ch .body{
+    box-shadow:inset -3px -4px 7px rgba(60,36,16,.18), inset 2px 2px 6px rgba(255,255,255,.42),
+               0 2px 4px -2px rgba(60,40,22,.26);
+  }
+  .ch .leg, .ch .arm{
+    background:linear-gradient(172deg,#FCEBDA 0%,#F4D8BE 58%,#E6BE9C 100%);
+  }
+  .ch .leg::after{ background:linear-gradient(178deg,#57453A,#2E231C); }
+
+  /* 옷장 */
+  .shop-tabs button{ border-radius:99px; border-color:var(--line-soft); background:var(--paper-2); }
+  .shop-tabs button.on{ background:var(--espresso); border-color:var(--espresso); color:#F5EDDC; }
+  .shop-item{ border-radius:17px; background:var(--card); }
+  .shop-item.on{ border-color:var(--gold-line); background:var(--gold-wash); box-shadow:0 0 0 1px var(--gold-line) inset; }
+  .shop-item .pr.using{ color:var(--gold); }
+  .gnd-btn.on{ border-color:var(--gold-line); background:var(--gold-wash); color:var(--ink);
+    box-shadow:0 0 0 1px var(--gold-line) inset; }
+  .emoji-opt.on{ border-color:var(--gold-line); background:var(--gold-wash);
+    box-shadow:0 0 0 2px var(--gold-line) inset; }
+
+  /* 하단 내비게이션 — 유리질감 + 활성 필 */
+  .tabs{
+    background:color-mix(in srgb, var(--paper-2) 78%, transparent);
+    -webkit-backdrop-filter:blur(18px) saturate(1.25);
+    backdrop-filter:blur(18px) saturate(1.25);
+    border-top:1px solid var(--line-soft);
+    padding-top:8px;
+  }
+  .tab{ border-radius:99px; padding:6px 1px; transition:background .2s, color .2s; }
+  .tab .ic{ filter:grayscale(1) opacity(.42); }
+  .tab.on{ color:var(--ink); background:var(--gold-wash); box-shadow:inset 0 0 0 1px var(--gold-line); }
+  .tab.on .ic{ filter:saturate(.9); }
+
+  /* 시트 · 모달 · 입력 */
+  .scrim{ background:rgba(26,19,13,.48); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+  .sheet{
+    background:var(--paper-2); border-top:1px solid var(--line-soft);
+    border-radius:28px 28px 0 0; box-shadow:0 -24px 54px -30px rgba(35,24,15,.55);
+  }
+  .grip{ background:var(--line); width:42px; }
+  textarea, input[type=text], input[type=url], input[type=password], input[type=tel]{
+    background:var(--card); border-color:var(--line-soft); border-radius:14px;
+  }
+  textarea:focus, input[type=text]:focus, input[type=url]:focus,
+  input[type=password]:focus, input[type=tel]:focus{
+    outline:none; border-color:var(--gold-line);
+    box-shadow:0 0 0 3px var(--gold-wash);
+  }
+  .field > span{ letter-spacing:.02em; }
+  .qk{ border-color:var(--line-soft); background:var(--card); }
+  .photo-btn{ border-color:var(--line); border-radius:14px; }
+  .primary{
+    background:linear-gradient(160deg, var(--espresso-2), var(--espresso));
+    color:#F5EDDC; border-radius:15px; letter-spacing:-.01em;
+    box-shadow:0 16px 28px -18px rgba(35,24,15,.75), inset 0 1px 0 rgba(255,240,214,.12);
+  }
+  .ghost{ border-color:var(--line-soft); border-radius:15px; }
+  .login-card{
+    border-color:var(--line-soft); border-radius:28px; padding:24px 21px 21px;
+    box-shadow:var(--shadow-lg);
+  }
+  .lb-mark{
+    background:linear-gradient(155deg, var(--espresso-2), var(--espresso));
+    color:#E8CF96; border-radius:15px;
+    box-shadow:0 14px 24px -16px rgba(35,24,15,.8), inset 0 0 0 1px rgba(216,190,138,.4);
+    font-family:Pretendard, sans-serif; font-weight:800;
+  }
+  .toast{
+    background:var(--espresso); color:#F5EDDC; border:1px solid rgba(216,190,138,.3);
+    box-shadow:0 16px 30px -18px rgba(0,0,0,.7);
+  }
+  .board-ticker{ border-color:var(--gold-line); }
 </style>
 </head>
 <body>
@@ -5715,9 +5944,45 @@
     var myn = (S.mine && S.mine.profile && S.mine.profile.name) || "우리 팀";
     myn = String(myn).slice(0, 6);
 
+    /* 프리미엄 톤: 캔버스 색 채도를 살짝 눌러 전체가 한 톤으로 어우러지게 */
+    var muteCache = {};
+    function muteFill(fill){
+      if (typeof fill !== "string" || fill.charAt(0) !== "#" || fill.length !== 7) return fill;
+      if (muteCache[fill]) return muteCache[fill];
+      var r = parseInt(fill.slice(1, 3), 16) / 255,
+          g = parseInt(fill.slice(3, 5), 16) / 255,
+          b = parseInt(fill.slice(5, 7), 16) / 255;
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+      var out = fill;
+      if (mx !== mn){
+        var d = mx - mn;
+        var sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+        var hue;
+        if (mx === r) hue = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (mx === g) hue = ((b - r) / d + 2) / 6;
+        else hue = ((r - g) / d + 4) / 6;
+        sat *= 0.74;
+        var q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat;
+        var pp = 2 * l - q;
+        function hue2rgb(t){
+          if (t < 0) t += 1; if (t > 1) t -= 1;
+          if (t < 1 / 6) return pp + (q - pp) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return pp + (q - pp) * (2 / 3 - t) * 6;
+          return pp;
+        }
+        function hx(v){
+          var n = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16);
+          return n.length < 2 ? "0" + n : n;
+        }
+        out = "#" + hx(hue2rgb(hue + 1 / 3)) + hx(hue2rgb(hue)) + hx(hue2rgb(hue - 1 / 3));
+      }
+      muteCache[fill] = out;
+      return out;
+    }
     function put(list, pts, fill, op, bias){
       var o = proj2(pts, ZX0, ZZ0);
-      list.push({ p: o.p, f: fill, o: (op === undefined ? 1 : op), k: o.k - (bias || 0) });
+      list.push({ p: o.p, f: muteFill(fill), o: (op === undefined ? 1 : op), k: o.k - (bias || 0) });
     }
     function zp(p){ return (ZX0 || ZZ0) ? [p[0] + ZX0, p[1], p[2] + ZZ0] : p; }
     function fn(list, k, f){ list.push({ fn: f, k: k }); }
@@ -5996,9 +6261,9 @@
     /* ------------------------------------------------ 화면 전체 배경 (벽 톤) */
     fn(L.bg, 0, function(c){
       var g = c.createLinearGradient(0, 0, 0, VIEW.h);
-      g.addColorStop(0, "#F2E8D8");
-      g.addColorStop(0.5, "#F7F0E3");
-      g.addColorStop(1, "#EFE4D2");
+      g.addColorStop(0, "#EFE7D8");
+      g.addColorStop(0.5, "#F5EFE3");
+      g.addColorStop(1, "#E9DFCC");
       c.fillStyle = g;
       c.fillRect(0, 0, VIEW.w, VIEW.h);
     });
@@ -6008,9 +6273,9 @@
     var fy0 = Math.min(fc[0][1], fc[1][1], fc[2][1], fc[3][1]);
     var fy1 = Math.max(fc[0][1], fc[1][1], fc[2][1], fc[3][1]);
     var floorG = ctx.createLinearGradient(0, fy0, 0, fy1);
-    floorG.addColorStop(0, "#FDF9F0");
-    floorG.addColorStop(0.42, "#F7EFE0");
-    floorG.addColorStop(1, "#EEE2CC");
+    floorG.addColorStop(0, "#FBF7EE");
+    floorG.addColorStop(0.42, "#F3ECDD");
+    floorG.addColorStop(1, "#E7DBC4");
     put(L.bg, [[0, 0, 0], [ROOM.w, 0, 0], [ROOM.w, 0, ROOM.d], [0, 0, ROOM.d]], floorG);
 
     /* 타일 격자 (2m 대리석 타일) */
@@ -6018,12 +6283,12 @@
     for (i = 1; i < ROOM.w / TILE; i++){
       var gx = i * TILE;
       put(L.bg, [[gx - 0.014, 0.004, 0], [gx + 0.014, 0.004, 0], [gx + 0.014, 0.004, ROOM.d], [gx - 0.014, 0.004, ROOM.d]],
-          "rgba(198,178,146,0.44)");
+          "rgba(190,170,140,0.30)");
     }
     for (i = 1; i < ROOM.d / TILE; i++){
       var gz = i * TILE;
       put(L.bg, [[0, 0.004, gz - 0.014], [ROOM.w, 0.004, gz - 0.014], [ROOM.w, 0.004, gz + 0.014], [0, 0.004, gz + 0.014]],
-          "rgba(198,178,146,0.44)");
+          "rgba(190,170,140,0.30)");
     }
     /* 타일 한 칸씩 아주 옅은 명암 */
     for (i = 0; i < Math.floor(ROOM.w / TILE); i++){
@@ -6041,7 +6306,7 @@
       var len = 2.0 + rnd(i + 9) * 3.6, ang = rnd(i + 31) * Math.PI;
       var ex = vx + Math.cos(ang) * len, ez = vz + Math.sin(ang) * len;
       put(L.bg, [[vx, 0.005, vz], [ex, 0.005, ez], [ex + 0.05, 0.005, ez + 0.06]],
-          "rgba(210,192,160,0.30)");
+          "rgba(196,178,148,0.20)");
     }
 
     /* ------------------------------------------------ 바닥 원반 헬퍼 */
@@ -6076,15 +6341,15 @@
 
     /* 중앙 원형 러그 */
     floorDisc(EY.x, EY.z, [
-      [7.62, "rgba(150,118,80,0.20)"],
-      [7.44, "#CBAE7E"],
-      [7.18, "#FAF2E1"],
-      [6.24, "#EBD9B6"],
-      [6.00, "#FBF5E7"],
-      [2.90, "#EFDDC6"],
-      [2.62, "#FDF8EC"]
-    ], [[7.30, "rgba(176,134,52,0.62)", 0.022], [6.10, "rgba(176,134,52,0.42)", 0.016],
-        [2.76, "rgba(192,57,43,0.20)", 0.014]]);
+      [7.62, "rgba(122,96,64,0.18)"],
+      [7.44, "#BFA27A"],
+      [7.18, "#F6EFE0"],
+      [6.24, "#E4D5B8"],
+      [6.00, "#F8F2E6"],
+      [2.90, "#EADFC9"],
+      [2.62, "#FBF6EA"]
+    ], [[7.30, "rgba(158,122,54,0.5)", 0.02], [6.10, "rgba(158,122,54,0.34)", 0.015],
+        [2.76, "rgba(158,122,54,0.28)", 0.013]]);
 
     /* (러그는 글씨 없이 결만 남긴다) */
 
@@ -6100,27 +6365,27 @@
     }
 
     /* 북쪽 벽 */
-    wallQuad(0, ROOM.w, 0, WH, NZ, "#F2E7D4");
-    wallQuad(0, ROOM.w, 0, 0.30, NZ + 0.008, "#E3D3B7");
-    wallQuad(0, ROOM.w, 4.96, WH, NZ + 0.006, "#F8F1E3");
+    wallQuad(0, ROOM.w, 0, WH, NZ, "#EEE3D0");
+    wallQuad(0, ROOM.w, 0, 0.30, NZ + 0.008, "#DCC9A8");
+    wallQuad(0, ROOM.w, 4.96, WH, NZ + 0.006, "#F6EFE1");
     /* 벽 상단 간접조명 띠 */
     wallQuad(0, ROOM.w, 4.82, 4.96, NZ + 0.012, "#FFF6DE");
     glow(EY.x, 4.9, 0.16, 12.0, "rgba(255,238,198,0.30)", 0.22);
 
     /* 중앙 우드 특징 벽 + Amway 로고 */
     var LOGO = { x0: 13.85, x1: 22.15 };
-    wallQuad(LOGO.x0, LOGO.x1, 0, 4.78, NZ + 0.02, "#E7CFA8");
+    wallQuad(LOGO.x0, LOGO.x1, 0, 4.78, NZ + 0.02, "#6E5138");
     for (i = 0; i < 26; i++){
       var sx0 = LOGO.x0 + i * ((LOGO.x1 - LOGO.x0) / 26);
       var sx1 = sx0 + (LOGO.x1 - LOGO.x0) / 26 - 0.035;
-      wallQuad(sx0, sx1, 0, 4.78, NZ + 0.028, i % 3 === 0 ? "#DEC29A" : (i % 3 === 1 ? "#E9D3AD" : "#E4CBA2"));
+      wallQuad(sx0, sx1, 0, 4.78, NZ + 0.028, i % 3 === 0 ? "#654A33" : (i % 3 === 1 ? "#75573C" : "#6C4F36"));
     }
-    wallQuad(LOGO.x0 - 0.14, LOGO.x1 + 0.14, 4.78, 4.94, NZ + 0.034, "#F7EFDD");
+    wallQuad(LOGO.x0 - 0.14, LOGO.x1 + 0.14, 4.78, 4.94, NZ + 0.034, "#C8A96A");
     /* 로고 글자 — 기본 화면에서도 읽히게 크게 */
     label(L.deco, [15.70, 3.50, NZ + 0.052], [1, 0, 0], [0, -1, 0],
-          4.60, 0.56, "Amway", "#1B62B0", { weight: 800 });
+          4.60, 0.56, "Amway", "#F3E8CF", { weight: 800 });
     label(L.deco, [15.99, 4.20, NZ + 0.052], [1, 0, 0], [0, -1, 0],
-          4.00, 0.18, "WEZEST 10 CORE LOUNGE", "rgba(120,86,46,0.62)", { weight: 700 });
+          4.00, 0.18, "WEZEST 10 CORE LOUNGE", "rgba(232,214,178,0.78)", { weight: 700 });
     /* (벽면 글씨는 Amway · WEZEST 10 CORE LOUNGE 둘만 남긴다) */
 
     /* 유리창 + 창밖 정원 */
@@ -7172,10 +7437,10 @@
       opt = opt || {};
       var w = x1 - x0, h = y1 - y0;
       box(x0, x1, z - 0.055, z, y0, y1,
-          opt.ctop || "#FBF3E2", opt.cfront || "#FFFDF5", opt.cside || "#E0D2B8");
+          "#F3EAD8", "#FFFCF4", "#D6C5A6");
       put(L.furn, [[x0 + 0.05, y0 + 0.05, z + 0.004], [x1 - 0.05, y0 + 0.05, z + 0.004],
                    [x1 - 0.05, y1 - 0.05, z + 0.004], [x0 + 0.05, y1 - 0.05, z + 0.004]],
-          opt.panel || "#FFFCF3", 1, 0.5);
+          "#FBF6EA", 1, 0.5);
       var size = opt.size || 0.34;
       /* 글씨는 판 폭의 86% 안쪽에만 — 양옆 7%씩 여백을 두고 가운데 정렬.
          판이 넓다고 글씨를 옆으로 늘여 붙이면 납작하게 눌려 보이므로,
@@ -7882,7 +8147,7 @@
         cyl(cx,cz,0.07,0,0.42,"#B49C78","#9E845D",8);
       }
       /* 📖 책읽기존 */
-      rug(34.0,40.0,22.9,28.1,"#EFE3D2");
+      rug(34.0,40.0,22.9,28.1,"#E9DFCE");
       box(34.45,39.55,23.05,23.45,0,2.55,"#E7D2AE","#D9BE94","#B99B6C");
       for (var sh=0; sh<3; sh++){
         var sy2=0.45+sh*0.68;
@@ -7900,7 +8165,7 @@
       shadow(37.0,25.6,2.6,1.5,0.16);
 
       /* 🎧 음원듣기존 — 오른쪽 위 넓은 공간으로 이동해 존 자체도 넓게 */
-      rug(42.8,53.2,6.8,13.0,"#E1EAF2");
+      rug(42.8,53.2,6.8,13.0,"#DFE5E8");
       box(43.6,52.4,7.15,8.05,0,0.92,"#EAF1FA","#DCE7F5","#B9CDE6");
       box(46.45,49.55,7.32,7.72,1.02,2.20,"#2B3442","#222A36","#18202B");
       put(L.furn, [[46.68,1.20,7.735],[49.32,1.20,7.735],[49.32,2.02,7.735],[46.68,2.02,7.735]],"#7FB3D9",1,1.1);
@@ -7917,7 +8182,7 @@
       shadow(48.0,9.8,4.4,1.7,0.16);
 
       /* 🦶 리플렉서 발마사지존 */
-      rug(34.0,40.0,29.9,35.1,"#E4EFE4");
+      rug(34.0,40.0,29.9,35.1,"#E2E8DE");
       [35.7,38.3].forEach(function(rx){
         box(rx-0.85,rx+0.85,31.15,33.05,0.18,0.62,"#DCEAD8","#C8DCC2","#A9C29F");
         box(rx-0.85,rx+0.85,32.72,33.05,0.62,1.35,"#EAF3E6","#D8E8D2","#B7CBAE");
@@ -7958,7 +8223,7 @@
 
       /* 💎 이벤트존 — 조금 더 앞으로 (ZOFF event +2) */
       atZone("event");
-      rug(45.1,51.1,13.5,19.1,"#F3EAF7");
+      rug(45.1,51.1,13.5,19.1,"#EAE2EC");
       box(45.65,50.55,14.05,18.55,0,0.22,"#E9DDF2","#DACBEA","#BFA8D6");
       box(46.15,50.05,14.45,18.15,0.22,0.38,"#FBF7FF","#EFE6FA","#D8C6EE");
       put(L.furn, [[48.10,2.85,15.15],[49.05,1.95,15.15],[48.10,0.95,15.15],[47.15,1.95,15.15]],"#BFE9F7",1,1.0);
@@ -7972,7 +8237,7 @@
       backHome();
 
       /* 📺 전광판 — 소원트리가 있던 자리 */
-      rug(14.35,20.65,27.45,33.0,"#E8E2D4");
+      rug(14.35,20.65,27.45,33.0,"#E6DFD2");
       box(14.85,15.15,29.65,30.05,0,0.85,"#6B5A44","#574832","#443826");
       box(19.85,20.15,29.65,30.05,0,0.85,"#6B5A44","#574832","#443826");
       box(14.55,20.45,29.62,30.02,0.85,3.55,"#20242C","#171B22","#10141B");
