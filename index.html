@@ -3544,14 +3544,15 @@
   .b-bag_mint_cross .bag{ background:linear-gradient(170deg,#BDEED8,#4FAE86); }
   .s-shoes_red_run .leg::after{ background:linear-gradient(178deg,#F26D6D,#B52B2B); }
   /* 1인칭 이동 패드 */
-  .fp-pad{ position:absolute; right:10px; bottom:74px; z-index:9; display:grid;
-    grid-template-columns:44px 44px 44px; gap:5px; }
-  .fp-pad button{ height:44px; border-radius:13px; border:1px solid rgba(255,255,255,.65);
-    background:rgba(30,24,18,.72); color:#FFF7EA; font-size:17px; font-weight:900; cursor:pointer; }
-  .fp-pad .fp-exit{ grid-column:1 / -1; height:36px; font-size:12px; }
+  .fp-pad{ position:absolute; right:14px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:9; display:grid;
+    grid-template-columns:60px 60px 60px; gap:7px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .fp-pad button{ height:60px; border-radius:17px; border:1px solid rgba(255,255,255,.65);
+    background:rgba(30,24,18,.72); color:#FFF7EA; font-size:22px; font-weight:900; cursor:pointer;
+    touch-action:none; -webkit-tap-highlight-color:transparent; }
+  .fp-pad .fp-exit{ grid-column:1 / -1; height:46px; font-size:13.5px; }
   .fp-pad[hidden]{ display:none; }
   .fp-pad .fp-blank{ visibility:hidden; }
-  .fp-pad button:active{ background:rgba(120,84,40,.88); }
+  .fp-pad button:active,.fp-pad button.on{ background:rgba(120,84,40,.92); transform:scale(.96); }
   .roomstage.fp{ position:fixed; inset:0; z-index:60; border-radius:0; aspect-ratio:auto; }
   .roomstage.fp .lounge-hud,.roomstage.fp .shot-btn,.roomstage.fp .cam-tools,
   .roomstage.fp .room-hint,.roomstage.fp .wx-chip{ display:none; }
@@ -5425,7 +5426,7 @@
   var CAMT = { yaw: HOME.yaw, pitch: HOME.pitch, zoom: HOME.zoom, fx: HOME.fx, fy: HOME.fy, fz: HOME.fz };
   var VEL = { yaw: 0, pitch: 0 };
   var DRAG = { on: false };
-  var FP = { on: false, keys: {}, saved: null };
+  var FP = { on: false, keys: {}, saved: null, target: null };
   var camv = { F: 1600, cx: 500, cy: 450, base: 1, zoomLo: 0.34,
                pos: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] };
 
@@ -5496,7 +5497,39 @@
     { id: "sofa",  box: [11.15, 16.85, 0.00, 1.05, 11.05, 12.60] },
     { id: "sofa",  box: [10.35, 12.15, 0.00, 1.00, 12.85, 14.35] },
     { id: "sofa",  box: [15.85, 17.65, 0.00, 1.00, 12.85, 14.35] },
-    { id: "sofa",  box: [12.90, 15.10, 0.00, 0.55, 12.45, 14.65] }
+    { id: "sofa",  box: [12.90, 15.10, 0.00, 0.55, 12.45, 14.65] },
+    /* 개별 의자 탭 — 월드 좌표 (존 오프셋 반영 완료, pickHit에서 우선) */
+    { id: "seat:sofa1", box: [15.65, 16.75, 0.00, 1.05, 15.55, 16.85] },
+    { id: "seat:sofa2", box: [16.85, 17.95, 0.00, 1.05, 15.55, 16.85] },
+    { id: "seat:sofa3", box: [18.05, 19.15, 0.00, 1.05, 15.55, 16.85] },
+    { id: "seat:sofa4", box: [19.25, 20.35, 0.00, 1.05, 15.55, 16.85] },
+    { id: "seat:sofa5", box: [14.75, 16.15, 0.00, 1.05, 16.85, 18.25] },
+    { id: "seat:sofa6", box: [19.85, 21.25, 0.00, 1.05, 16.85, 18.25] },
+    { id: "seat:ride1", box: [25.95, 27.25, 0.00, 1.30, 5.70, 7.10] },
+    { id: "seat:ride2", box: [27.75, 29.05, 0.00, 1.30, 5.30, 6.70] },
+    { id: "seat:ride3", box: [29.55, 30.85, 0.00, 1.30, 5.70, 7.10] },
+    { id: "seat:soop1", box: [35.80, 36.70, 0.00, 1.05, 9.93, 10.83] },
+    { id: "seat:soop2", box: [37.20, 38.10, 0.00, 1.05, 9.93, 10.83] },
+    { id: "seat:soop3", box: [38.60, 39.50, 0.00, 1.05, 9.93, 10.83] },
+    { id: "seat:soop4", box: [40.00, 40.90, 0.00, 1.05, 9.93, 10.83] },
+    { id: "seat:soop5", box: [41.20, 42.10, 0.00, 1.05, 9.93, 10.83] },
+    { id: "seat:book1", box: [35.35, 36.25, 0.00, 1.10, 26.15, 27.05] },
+    { id: "seat:book2", box: [37.75, 38.65, 0.00, 1.10, 26.15, 27.05] },
+    { id: "seat:audio1", box: [44.75, 45.65, 0.00, 1.10, 10.65, 11.55] },
+    { id: "seat:audio2", box: [46.95, 47.85, 0.00, 1.10, 10.65, 11.55] },
+    { id: "seat:audio3", box: [49.15, 50.05, 0.00, 1.10, 10.65, 11.55] },
+    { id: "seat:audio4", box: [51.15, 52.05, 0.00, 1.10, 10.65, 11.55] },
+    { id: "seat:reflexer1", box: [34.85, 36.55, 0.00, 1.40, 31.60, 33.10] },
+    { id: "seat:reflexer2", box: [37.45, 39.15, 0.00, 1.40, 31.60, 33.10] },
+    { id: "seat:cafe1", box: [3.75, 4.55, 0.00, 0.90, 26.55, 27.35] },
+    { id: "seat:cafe2", box: [5.75, 6.55, 0.00, 0.90, 26.55, 27.35] },
+    { id: "seat:cafe3", box: [4.75, 5.55, 0.00, 0.90, 25.80, 26.60] },
+    { id: "seat:cafe4", box: [6.25, 7.05, 0.00, 0.90, 26.55, 27.35] },
+    { id: "seat:cafe5", box: [8.25, 9.05, 0.00, 0.90, 26.55, 27.35] },
+    { id: "seat:cafe6", box: [7.25, 8.05, 0.00, 0.90, 25.80, 26.60] },
+    { id: "seat:queen1", box: [26.20, 27.00, 0.00, 0.95, 15.85, 16.65] },
+    { id: "seat:queen2", box: [31.10, 31.90, 0.00, 0.95, 15.85, 16.65] },
+    { id: "seat:derma", box: [26.80, 29.30, 0.00, 1.00, 26.85, 27.85] }
   ];
   HITS.forEach(function(h){
     var o = zoff(h.id);
@@ -5593,9 +5626,9 @@
     ride:  { name: "25센트 라이드", line: "운동존 · 자전거 타기", emoji: "🚴‍♀️", zone: "ride",
              x: 22.40, z: 5.00, wy: 0.60, anim: "pedal", fixed: 1, scale: 0.92,
              cam: { x: 22.40, z: 5.40, zoom: 1.66, pitch: 0.42 } },
-    derma: { name: "더마 아키텍트", line: "뷰티 스튜디오 · 피부 케어", emoji: "✨",
-             x: 22.30, z: 23.85, wy: 0, anim: "idle",
-             cam: { x: 22.30, z: 23.85, zoom: 1.72, pitch: 0.44 } },
+    derma: { name: "더마 아키텍트", line: "뷰티 스튜디오 · 케어 베드", emoji: "✨", zone: "derma",
+             x: 22.65, z: 21.15, wy: 0.72, anim: "sit",
+             cam: { x: 22.65, z: 21.60, zoom: 1.72, pitch: 0.44 } },
     shelf: { name: "Amway 제품 상담소", line: "제품존 · AI 제품 상담", emoji: "🤖",
              x: 4.90, z: 6.95, wy: 0, anim: "idle",
              cam: { x: 4.90, z: 7.25, zoom: 1.75, pitch: 0.42 } },
@@ -5634,13 +5667,13 @@
              x: 16.55, z: 13.55, wy: 0.52, anim: "sit",
              cam: { x: 14.80, z: 12.90, zoom: 1.66, pitch: 0.46 } },
     book: { name: "책읽기존", line: "책읽기존 · 타이머 10분 독서", emoji: "📖", zone: "book",
-             x: 37.00, z: 26.80, wy: 0.52, anim: "sit",
+             x: 35.80, z: 26.60, wy: 0.52, anim: "sit",
              cam: { x: 37.00, z: 26.80, zoom: 1.55, pitch: 0.42 } },
     audio: { name: "음원듣기존", line: "음원듣기존 · 타이머 20분 청취", emoji: "🎧", zone: "audio",
-             x: 46.50, z: 25.30, wy: 0.52, anim: "sit",
+             x: 45.90, z: 25.10, wy: 0.52, anim: "sit",
              cam: { x: 46.50, z: 25.30, zoom: 1.55, pitch: 0.42 } },
     reflexer: { name: "리플렉서 발마사지존", line: "발마사지존 · 타이머 10분 케어", emoji: "🦶", zone: "reflexer",
-             x: 37.00, z: 33.40, wy: 0.52, anim: "sit",
+             x: 35.70, z: 32.35, wy: 0.62, anim: "sit",
              cam: { x: 37.00, z: 33.40, zoom: 1.55, pitch: 0.42 } },
     event: { name: "이벤트존", line: "이벤트존 · 다이아몬드 머리띠 공지", emoji: "💎", zone: "event",
              x: 48.10, z: 17.80, wy: 0, anim: "idle",
@@ -5663,12 +5696,72 @@
              cam: { x: 33.95, z: 11.00, zoom: 1.42, pitch: 0.46 } },
     soop5: { name: "SOOP 5번 의자", line: "SOOP 미팅존 · 오른쪽 끝", emoji: "💻", zone: "soop",
              x: 36.65, z: 10.38, wy: 0.52, anim: "sit",
-             cam: { x: 33.95, z: 11.00, zoom: 1.42, pitch: 0.46 } }
+             cam: { x: 33.95, z: 11.00, zoom: 1.42, pitch: 0.46 } },
+    /* 📖 책읽기존 의자 2석 */
+    book1: { name: "책읽기 1번 의자", line: "책읽기존 · 왼쪽 의자", emoji: "📖", zone: "book",
+             x: 35.80, z: 26.60, wy: 0.52, anim: "sit",
+             cam: { x: 37.00, z: 26.80, zoom: 1.55, pitch: 0.42 } },
+    book2: { name: "책읽기 2번 의자", line: "책읽기존 · 오른쪽 의자", emoji: "📖", zone: "book",
+             x: 38.20, z: 26.60, wy: 0.52, anim: "sit",
+             cam: { x: 37.00, z: 26.80, zoom: 1.55, pitch: 0.42 } },
+    /* 🎧 음원듣기존 의자 4석 (월드 좌표 — 존 오프셋 미적용) */
+    audio1: { name: "음원 1번 의자", line: "음원듣기존 · 왼쪽 끝", emoji: "🎧", zone: "audio",
+             x: 45.20, z: 11.10, wy: 0.52, anim: "sit",
+             cam: { x: 48.00, z: 11.30, zoom: 1.50, pitch: 0.42 } },
+    audio2: { name: "음원 2번 의자", line: "음원듣기존 · 두 번째", emoji: "🎧", zone: "audio",
+             x: 47.40, z: 11.10, wy: 0.52, anim: "sit",
+             cam: { x: 48.00, z: 11.30, zoom: 1.50, pitch: 0.42 } },
+    audio3: { name: "음원 3번 의자", line: "음원듣기존 · 세 번째", emoji: "🎧", zone: "audio",
+             x: 49.60, z: 11.10, wy: 0.52, anim: "sit",
+             cam: { x: 48.00, z: 11.30, zoom: 1.50, pitch: 0.42 } },
+    audio4: { name: "음원 4번 의자", line: "음원듣기존 · 오른쪽 끝", emoji: "🎧", zone: "audio",
+             x: 51.60, z: 11.10, wy: 0.52, anim: "sit",
+             cam: { x: 48.00, z: 11.30, zoom: 1.50, pitch: 0.42 } },
+    /* 🦶 리플렉서 리클라이너 2석 */
+    reflexer1: { name: "발마사지 1번", line: "리플렉서존 · 왼쪽 리클라이너", emoji: "🦶", zone: "reflexer",
+             x: 35.70, z: 32.35, wy: 0.62, anim: "sit",
+             cam: { x: 37.00, z: 33.40, zoom: 1.55, pitch: 0.42 } },
+    reflexer2: { name: "발마사지 2번", line: "리플렉서존 · 오른쪽 리클라이너", emoji: "🦶", zone: "reflexer",
+             x: 38.30, z: 32.35, wy: 0.62, anim: "sit",
+             cam: { x: 37.00, z: 33.40, zoom: 1.55, pitch: 0.42 } },
+    /* ☕ 것모닝 카페 스툴 6석 (카페 로컬 좌표 — 오프셋은 아래에서 적용) */
+    cafe1: { name: "카페 1번 스툴", line: "것모닝 카페 · 왼쪽 테이블", emoji: "☕", zone: "cafe",
+             x: 3.35, z: 20.55, wy: 0.44, anim: "sit",
+             cam: { x: 5.60, z: 21.20, zoom: 1.60, pitch: 0.44 } },
+    cafe2: { name: "카페 2번 스툴", line: "것모닝 카페 · 왼쪽 테이블", emoji: "☕", zone: "cafe",
+             x: 5.35, z: 20.55, wy: 0.44, anim: "sit",
+             cam: { x: 5.60, z: 21.20, zoom: 1.60, pitch: 0.44 } },
+    cafe3: { name: "카페 3번 스툴", line: "것모닝 카페 · 왼쪽 테이블 앞", emoji: "☕", zone: "cafe",
+             x: 4.35, z: 19.80, wy: 0.44, anim: "sit",
+             cam: { x: 5.60, z: 21.20, zoom: 1.60, pitch: 0.44 } },
+    cafe4: { name: "카페 4번 스툴", line: "것모닝 카페 · 오른쪽 테이블", emoji: "☕", zone: "cafe",
+             x: 5.85, z: 20.55, wy: 0.44, anim: "sit",
+             cam: { x: 5.60, z: 21.20, zoom: 1.60, pitch: 0.44 } },
+    cafe5: { name: "카페 5번 스툴", line: "것모닝 카페 · 오른쪽 테이블", emoji: "☕", zone: "cafe",
+             x: 7.85, z: 20.55, wy: 0.44, anim: "sit",
+             cam: { x: 5.60, z: 21.20, zoom: 1.60, pitch: 0.44 } },
+    cafe6: { name: "카페 6번 스툴", line: "것모닝 카페 · 오른쪽 테이블 앞", emoji: "☕", zone: "cafe",
+             x: 6.85, z: 19.80, wy: 0.44, anim: "sit",
+             cam: { x: 5.60, z: 21.20, zoom: 1.60, pitch: 0.44 } },
+    /* 🍳 퀸쿡존 스툴 2석 (퀸쿡 로컬 좌표 — 오프셋은 아래에서 적용) */
+    queen1: { name: "퀸쿡 1번 스툴", line: "퀸쿡존 · 왼쪽 스툴", emoji: "🍳", zone: "queen",
+             x: 15.55, z: 28.00, wy: 0.68, anim: "sit",
+             cam: { x: 18.00, z: 28.40, zoom: 1.60, pitch: 0.44 } },
+    queen2: { name: "퀸쿡 2번 스툴", line: "퀸쿡존 · 오른쪽 스툴", emoji: "🍳", zone: "queen",
+             x: 20.45, z: 28.00, wy: 0.68, anim: "sit",
+             cam: { x: 18.00, z: 28.40, zoom: 1.60, pitch: 0.44 } }
   };
   var SOFA_SEATS = ["sofa1", "sofa2", "sofa3", "sofa4", "sofa5", "sofa6"];
   var RIDE_SEATS = ["ride1", "ride2", "ride3"];
   var SOOP_SEATS = ["soop1", "soop2", "soop3", "soop4", "soop5"];
-  var SEAT_ORDER = ["wish_tree", "book", "audio", "reflexer", "event", "board", "derma", "shelf", "cafe", "promo", "queen", "award"];
+  var BOOK_SEATS = ["book1", "book2"];
+  var AUDIO_SEATS = ["audio1", "audio2", "audio3", "audio4"];
+  var REFLEXER_SEATS = ["reflexer1", "reflexer2"];
+  var CAFE_SEATS = ["cafe1", "cafe2", "cafe3", "cafe4", "cafe5", "cafe6"];
+  var QUEEN_SEATS = ["queen1", "queen2"];
+  var ZONE_SEAT_GROUPS = { book: BOOK_SEATS, audio: AUDIO_SEATS, reflexer: REFLEXER_SEATS,
+                           cafe: CAFE_SEATS, queen: QUEEN_SEATS };
+  var SEAT_ORDER = ["wish_tree", "event", "board", "derma", "shelf", "promo", "award"];
   /* 라이드 자전거 자리인지 (옛 이름 ride 포함) */
   function isRideSeat(id){ return id === "ride" || id === "ride1" || id === "ride2" || id === "ride3"; }
   /* 옛 이름 ride 는 가운데 자전거(ride2)로 본다 */
@@ -5688,7 +5781,7 @@
   /* 자리 좌표를 존이 옮겨진 위치만큼 같이 옮긴다 */
   Object.keys(SEATS).forEach(function(k){
     var s = SEATS[k];
-    var o = zoff(k.indexOf("sofa") === 0 ? "sofa" : k);
+    var o = zoff(k.indexOf("sofa") === 0 ? "sofa" : k.indexOf("cafe") === 0 ? "cafe" : k.indexOf("queen") === 0 ? "queen" : k);
     if (!o[0] && !o[1]) return;
     s.x += o[0]; s.z += o[1];
     s.cam.x += o[0]; s.cam.z += o[1];
@@ -5922,15 +6015,41 @@
   }
 
   function proj2(pts, ox, oz){
-    var out = [], d = 0;
     ox = ox || 0; oz = oz || 0;
-    for (var i = 0; i < pts.length; i++){
-      var p = pts[i];
-      var q = (ox || oz) ? proj([p[0] + ox, p[1], p[2] + oz]) : proj(p);
-      out.push(q[0], q[1]);
+    /* 카메라 공간으로 옮긴 뒤 근접 평면(z>=NEAR)에서 잘라낸다 —
+       카메라 뒤 꼭짓점이 화면을 가로지르는 긴 폴리곤으로 뚫려 보이는 현상 방지 */
+    var NEAR = 0.35, poly = [], i, p, a, b, c;
+    for (i = 0; i < pts.length; i++){
+      p = pts[i];
+      a = p[0] + ox - camv.pos[0]; b = p[1] - camv.pos[1]; c = p[2] + oz - camv.pos[2];
+      poly.push([
+        a * camv.r[0] + b * camv.r[1] + c * camv.r[2],
+        a * camv.u[0] + b * camv.u[1] + c * camv.u[2],
+        a * camv.f[0] + b * camv.f[1] + c * camv.f[2]
+      ]);
+    }
+    var clipped = [];
+    for (i = 0; i < poly.length; i++){
+      var cur = poly[i], nxt = poly[(i + 1) % poly.length];
+      var curIn = cur[2] >= NEAR, nxtIn = nxt[2] >= NEAR;
+      if (curIn) clipped.push(cur);
+      if (curIn !== nxtIn){
+        var t = (NEAR - cur[2]) / (nxt[2] - cur[2]);
+        clipped.push([
+          cur[0] + (nxt[0] - cur[0]) * t,
+          cur[1] + (nxt[1] - cur[1]) * t,
+          NEAR
+        ]);
+      }
+    }
+    if (clipped.length < 3) return { p: [], k: 1e9 };
+    var out = [], d = 0;
+    for (i = 0; i < clipped.length; i++){
+      var q = clipped[i];
+      out.push(camv.cx + q[0] / q[2] * camv.F, camv.cy - q[1] / q[2] * camv.F);
       d += q[2];
     }
-    return { p: out, k: d / Math.max(1, pts.length) };
+    return { p: out, k: d / clipped.length };
   }
 
   function drawScene(){
@@ -8670,8 +8789,8 @@
 
   function clampCam(){
     if (FP.on){
-      CAMT.yaw = clamp(CAMT.yaw, -Math.PI, Math.PI);
-      CAMT.pitch = clamp(CAMT.pitch, 0.05, 0.85);
+      CAMT.yaw = Math.atan2(Math.sin(CAMT.yaw), Math.cos(CAMT.yaw));
+      CAMT.pitch = clamp(CAMT.pitch, -0.12, 0.95);
       CAMT.zoom = clamp(CAMT.zoom, 0.80, CAM.zoomMax);
     } else {
       CAMT.yaw = clamp(CAMT.yaw, CAM.yawMin, CAM.yawMax);
@@ -8706,8 +8825,13 @@
     /* 관성 */
     if (!DRAG.on){
       if (Math.abs(VEL.yaw) > 0.002 || Math.abs(VEL.pitch) > 0.002){
-        CAMT.yaw = clamp(CAMT.yaw + VEL.yaw * dt, CAM.yawMin, CAM.yawMax);
-        CAMT.pitch = clamp(CAMT.pitch + VEL.pitch * dt, CAM.pitchMin, CAM.pitchMax);
+        if (FP.on){
+          CAMT.yaw = Math.atan2(Math.sin(CAMT.yaw + VEL.yaw * dt), Math.cos(CAMT.yaw + VEL.yaw * dt));
+          CAMT.pitch = clamp(CAMT.pitch + VEL.pitch * dt, -0.12, 0.95);
+        } else {
+          CAMT.yaw = clamp(CAMT.yaw + VEL.yaw * dt, CAM.yawMin, CAM.yawMax);
+          CAMT.pitch = clamp(CAMT.pitch + VEL.pitch * dt, CAM.pitchMin, CAM.pitchMax);
+        }
         var dmp = Math.pow(0.02, dt);
         VEL.yaw *= dmp;
         VEL.pitch *= dmp;
@@ -8717,6 +8841,7 @@
     /* 부드럽게 따라가기 */
     var k = 1 - Math.exp(-dt * 13);
     var dy = CAMT.yaw - CAM.yaw, dp = CAMT.pitch - CAM.pitch, dz = CAMT.zoom - CAM.zoom;
+    if (FP.on) dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     var dfx = CAMT.fx - CAM.fx, dfz = CAMT.fz - CAM.fz, dfy = CAMT.fy - CAM.fy;
     var big = Math.abs(dy) + Math.abs(dp) + Math.abs(dz) * 2 + Math.abs(dfx) * 0.05 + Math.abs(dfz) * 0.05 + Math.abs(dfy) * 0.1;
     if (big > 0.0006){
@@ -8782,6 +8907,7 @@
                  fx: CAMT.fx, fy: CAMT.fy, fz: CAMT.fz };
     FP.on = true;
     FP.keys = {};
+    FP.target = null;
     S.follow = false;
     var sx = HOME.fx, sz = HOME.fz;
     if (S.seat && SEATS[S.seat]){ sx = SEATS[S.seat].x; sz = SEATS[S.seat].z; }
@@ -8809,7 +8935,7 @@
       }
     } catch (e){}
     window.requestAnimationFrame(function(){ layoutRoom(); });
-    toast("1인칭 모드예요 · 끌어서 둘러보고 버튼·WASD로 이동해요");
+    toast("1인칭 모드예요 · 끌어서 둘러보고, 버튼을 누르거나 바닥을 탭해 이동해요");
   }
 
   function exitFP(){
@@ -8818,6 +8944,7 @@
     var px = CAMT.fx / ROOM.w * 100, py = CAMT.fz / ROOM.d * 100;
     FP.on = false;
     FP.keys = {};
+    FP.target = null;
     if (room) room.classList.remove("fp");
     if ($("fpPad")) $("fpPad").hidden = true;
     try {
@@ -8833,15 +8960,66 @@
     if (!S.readOnly && S.mine && S.mine.profile && !S.seat) moveMe(px, py);
   }
 
+  /* 1인칭 충돌 상자 (월드 좌표 [x0,x1,z0,z1]) — 주요 가구·벽 구조물 */
+  var FP_COLLIDERS = [
+    [15.30, 20.70, 15.20, 16.50], [14.60, 15.90, 16.95, 18.25], [20.10, 21.40, 16.95, 18.25],
+    [17.10, 18.90, 16.65, 18.45],
+    [35.60, 42.30, 8.00, 9.40],
+    [25.80, 31.00, 5.20, 7.00],
+    [3.25, 8.75, 3.95, 7.00],
+    [13.80, 21.40, 3.45, 7.00],
+    [26.80, 29.30, 26.85, 27.85],
+    [3.90, 4.85, 27.30, 28.70], [4.60, 5.70, 26.40, 27.50], [7.10, 8.20, 26.40, 27.50],
+    [12.55, 14.95, 11.50, 11.80],
+    [25.60, 32.50, 13.80, 15.20],
+    [5.40, 7.00, 21.50, 23.10], [8.40, 10.00, 21.50, 23.10], [11.40, 13.00, 21.50, 23.10],
+    [39.00, 42.20, 18.60, 20.30],
+    [34.45, 39.55, 23.05, 23.62], [36.58, 37.42, 25.78, 26.62],
+    [43.60, 52.40, 7.15, 8.05],
+    [34.85, 36.55, 30.00, 33.05], [37.45, 39.15, 30.00, 33.05],
+    [14.55, 20.45, 29.62, 30.02],
+    [44.90, 46.10, 29.60, 30.80]
+  ];
+  var FP_RADIUS = 0.45;
+  function fpInside(x, z, box){
+    return x > box[0] - FP_RADIUS && x < box[1] + FP_RADIUS &&
+           z > box[2] - FP_RADIUS && z < box[3] + FP_RADIUS;
+  }
+  function fpBlocked(x, z){
+    if (x < 1.5 || x > ROOM.w - 1.5 || z < 1.5 || z > ROOM.d - 1.5) return true;
+    for (var i = 0; i < FP_COLLIDERS.length; i++){
+      /* 이미 상자 안에 서 있으면(앉은 자리에서 진입 등) 빠져나오는 이동은 허용 */
+      if (fpInside(x, z, FP_COLLIDERS[i]) && !fpInside(CAMT.fx, CAMT.fz, FP_COLLIDERS[i])) return true;
+    }
+    return false;
+  }
+  function fpMove(dx, dz){
+    if (dx && !fpBlocked(CAMT.fx + dx, CAMT.fz)) CAMT.fx += dx;
+    if (dz && !fpBlocked(CAMT.fx, CAMT.fz + dz)) CAMT.fz += dz;
+  }
+
   function stepFP(dt){
     var fwd = (FP.keys.up ? 1 : 0) - (FP.keys.down ? 1 : 0);
     var side = (FP.keys.right ? 1 : 0) - (FP.keys.left ? 1 : 0);
-    if (!fwd && !side) return;
-    var sp = 5.2 * dt;
-    var fxv = Math.sin(CAMT.yaw), fzv = -Math.cos(CAMT.yaw);
-    var rxv = Math.cos(CAMT.yaw), rzv = Math.sin(CAMT.yaw);
-    CAMT.fx = clamp(CAMT.fx + (fxv * fwd + rxv * side) * sp, 1.2, ROOM.w - 1.2);
-    CAMT.fz = clamp(CAMT.fz + (fzv * fwd + rzv * side) * sp, 1.2, ROOM.d - 1.2);
+    var sp = 6.2 * dt;
+    if (fwd || side){
+      FP.target = null;
+      var len = Math.hypot(fwd, side);
+      fwd /= len; side /= len;
+      var fxv = Math.sin(CAMT.yaw), fzv = -Math.cos(CAMT.yaw);
+      var rxv = Math.cos(CAMT.yaw), rzv = Math.sin(CAMT.yaw);
+      fpMove((fxv * fwd + rxv * side) * sp, (fzv * fwd + rzv * side) * sp);
+      return;
+    }
+    if (FP.target){
+      var tx = FP.target[0] - CAMT.fx, tz = FP.target[1] - CAMT.fz;
+      var dist = Math.hypot(tx, tz);
+      if (dist < 0.15){ FP.target = null; return; }
+      var step = Math.min(sp, dist);
+      var ox = CAMT.fx, oz = CAMT.fz;
+      fpMove(tx / dist * step, tz / dist * step);
+      if (Math.abs(CAMT.fx - ox) < 0.001 && Math.abs(CAMT.fz - oz) < 0.001) FP.target = null;
+    }
   }
 
   /* 캐릭터를 부드럽게 따라가는 카메라 */
@@ -8938,11 +9116,16 @@
   }
 
   function pickHit(vx, vy){
-    var d = tapDir(vx, vy), best = null, bt = 1e9;
+    var d = tapDir(vx, vy), best = null, bt = 1e9, seatBest = null, seatT = 1e9;
     for (var i = 0; i < HITS.length; i++){
       var t = rayBox(camv.pos, d, HITS[i].box);
-      if (t !== null && t < bt){ bt = t; best = HITS[i]; }
+      if (t === null) continue;
+      if (HITS[i].id.indexOf("seat:") === 0){
+        if (t < seatT){ seatT = t; seatBest = HITS[i]; }
+      } else if (t < bt){ bt = t; best = HITS[i]; }
     }
+    /* 의자를 콕 눌렀으면 존 상자보다 의자 앉기를 우선한다 */
+    if (seatBest && seatT <= bt + 2.5) return seatBest;
     return best;
   }
 
@@ -8950,7 +9133,8 @@
   function doHit(hit, vx, vy){
     var f = floorAt(vx, vy);
     S.hitFx = f ? { x: f[0], z: f[1], t0: Date.now() } : null;
-    if (hit.id === "ride") seatAt("ride");
+    if (hit.id.indexOf("seat:") === 0) seatAt(hit.id.slice(5));
+    else if (hit.id === "ride") seatAt("ride");
     else if (hit.id === "promo") openPromo();
     else if (hit.id === "award") openAwards();
     else if (hit.id === "poster") openPoster();
@@ -9008,7 +9192,7 @@
              : occ ? (occ.name + " 님이 앉아 있어요")
              : (z && z.next) ? (z.next.time + " · " + (z.next.count || 1) + "명")
              : (id === "award" ? "이번 달 TOP 3"
-                : (s.zone === "sofa" ? "지금 비어 있어요" : "약속 없음"));
+                : (s.anim === "sit" ? "지금 비어 있어요" : "약속 없음"));
       b.appendChild(el("span", "nx", nx));
       b.addEventListener("click", function(){
         closeSeats();
@@ -9023,6 +9207,16 @@
     RIDE_SEATS.forEach(card);
     group("💻 SOOP 미팅존", "노트북 책상 앞 5자리 · 다섯 명이 같이 앉아요");
     SOOP_SEATS.forEach(card);
+    group("📖 책읽기존", "의자 2자리");
+    BOOK_SEATS.forEach(card);
+    group("🎧 음원듣기존", "의자 4자리");
+    AUDIO_SEATS.forEach(card);
+    group("🦶 리플렉서 발마사지존", "리클라이너 2자리");
+    REFLEXER_SEATS.forEach(card);
+    group("☕ 것모닝 카페", "테이블 스툴 6자리");
+    CAFE_SEATS.forEach(card);
+    group("🍳 퀸쿡존", "조리대 앞 스툴 2자리");
+    QUEEN_SEATS.forEach(card);
     group("존 자리", "존마다 하나씩");
     SEAT_ORDER.forEach(card);
 
@@ -9030,8 +9224,20 @@
     if (leave) leave.hidden = !S.seat;
   }
 
+  function freeSeatInGroup(ids){
+    for (var i = 0; i < ids.length; i++){
+      if (!seatOccupant(ids[i])) return ids[i];
+    }
+    return null;
+  }
+
   function seatAt(id){
     if (id === "sofa") id = freeSofaSeat() || "sofa2";
+    if (ZONE_SEAT_GROUPS[id]){
+      var freeChair = freeSeatInGroup(ZONE_SEAT_GROUPS[id]);
+      if (!freeChair) toast(SEATS[id].name + " 의자가 모두 앉아 있어요 · 빈 의자가 나면 옆에 앉힐게요");
+      id = freeChair || ZONE_SEAT_GROUPS[id][0];
+    }
     if (id === "soop"){
       var freeDesk = freeSoopSeat();
       if (!freeDesk) toast("SOOP 의자 5개가 모두 앉아 있어요 · 빈 의자가 나면 옆에 앉힐게요");
@@ -9045,12 +9251,20 @@
     }
     var s = SEATS[id];
     if (!s) return;
-    if (s.zone === "sofa"){
+    if (s.anim === "sit" && s.zone){
       var occ = seatOccupant(id);
-      var alt = occ ? freeSofaSeat() : null;
-      if (alt){
-        toast(occ.name + " 님이 앉아 있어서 " + SEATS[alt].name + "에 앉았어요");
-        id = alt; s = SEATS[alt];
+      if (occ){
+        var groupIds = s.zone === "sofa" ? SOFA_SEATS
+          : s.zone === "soop" ? SOOP_SEATS
+          : (ZONE_SEAT_GROUPS[s.zone] || []);
+        var alt = freeSeatInGroup(groupIds);
+        if (alt){
+          toast(occ.name + " 님이 앉아 있어서 " + SEATS[alt].name + "에 앉았어요");
+          id = alt; s = SEATS[alt];
+        } else if (groupIds.length){
+          toast(occ.name + " 님이 앉아 있어요 · 빈 의자가 나면 앉을 수 있어요");
+          return;
+        }
       }
     }
     S.seat = id;
@@ -12067,6 +12281,7 @@
         var d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
         var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
         CAMT.zoom = clamp(pinch.zoom * d / pinch.d, CAM.zoomMin, CAM.zoomMax);
+        if (FP.on) return;
         /* 두 손가락 팬 — 가운데 점 이동만큼 시점을 바닥에서 옮긴다 */
         var dx = mx - pinch.mx, dy = my - pinch.my;
         var wpp = CAM.dist / Math.max(1, camv.F);
@@ -12085,9 +12300,13 @@
       }
       if (!press.moved || press.onUI) return;
       if (FP.on){
-        CAMT.yaw = clamp(press.yaw + ddx * 0.005, -Math.PI, Math.PI);
-        CAMT.pitch = clamp(press.pitch + ddy * 0.003, 0.05, 0.85);
-        VEL.yaw = 0; VEL.pitch = 0;
+        var nyaw = press.yaw + ddx * 0.0075;
+        CAMT.yaw = Math.atan2(Math.sin(nyaw), Math.cos(nyaw));
+        CAMT.pitch = clamp(press.pitch + ddy * 0.0045, -0.12, 0.95);
+        var now = nowMs(), vdt = Math.max(1, now - press.lt) / 1000;
+        press.vy = press.vy * 0.6 + ((ev.clientX - press.lx) * 0.0075 / vdt) * 0.4;
+        press.vp = press.vp * 0.6 + ((ev.clientY - press.ly) * 0.0045 / vdt) * 0.4;
+        press.lx = ev.clientX; press.ly = ev.clientY; press.lt = now;
         return;
       }
       /* 한 손가락 = 마을 지도 팬 */
@@ -12123,9 +12342,18 @@
       var vx = (ev.clientX - rect.left) / rect.width * VIEW.w;
       var vy = (ev.clientY - rect.top) / rect.height * VIEW.h;
       var hit = pickHit(vx, vy);
+      if (FP.on && hit && hit.id.indexOf("seat:") === 0){
+        var st = SEATS[hit.id.slice(5)];
+        if (st) FP.target = [clamp(st.x, 1.5, ROOM.w - 1.5), clamp(st.z + 0.9, 1.5, ROOM.d - 1.5)];
+        return;
+      }
       if (hit){ doHit(hit, vx, vy); return; }
       var f = floorAt(vx, vy);
       if (!f) return;
+      if (FP.on){
+        FP.target = [clamp(f[0], 1.5, ROOM.w - 1.5), clamp(f[1], 1.5, ROOM.d - 1.5)];
+        return;
+      }
       var px = f[0] / ROOM.w * 100;
       var py = f[1] / ROOM.d * 100;
       if (px < 4 || px > 96 || py < 10 || py > 90) return;
@@ -12153,12 +12381,21 @@
     if ($("fpExit")) $("fpExit").addEventListener("click", exitFP);
     Array.prototype.forEach.call(document.querySelectorAll("[data-fp]"), function(btn){
       var dir = btn.getAttribute("data-fp");
-      function on(ev){ ev.preventDefault(); FP.keys[dir] = true; }
-      function off(){ FP.keys[dir] = false; }
+      function on(ev){
+        ev.preventDefault();
+        FP.keys[dir] = true;
+        btn.classList.add("on");
+        try { btn.setPointerCapture(ev.pointerId); } catch (e){}
+      }
+      function off(){
+        FP.keys[dir] = false;
+        btn.classList.remove("on");
+      }
       btn.addEventListener("pointerdown", on);
       btn.addEventListener("pointerup", off);
-      btn.addEventListener("pointerleave", off);
       btn.addEventListener("pointercancel", off);
+      btn.addEventListener("lostpointercapture", off);
+      btn.addEventListener("contextmenu", function(ev){ ev.preventDefault(); });
     });
     document.addEventListener("keydown", function(ev){
       if (!FP.on) return;
