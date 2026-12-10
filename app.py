@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import os
+import push_service
 import re
 import secrets
 import sqlite3
@@ -2361,6 +2362,28 @@ def page_favicon():
     return send_from_directory(BASE_DIR, "icon-192.png", mimetype="image/png")
 
 
+@app.get("/sw.js")
+def page_push_worker():
+    """웹푸시 서비스 워커.  사이트 전체(/) 범위에서 동작하게 허용한다."""
+    resp = send_from_directory(BASE_DIR, "sw.js", mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache, max-age=0"
+    return resp
+
+
+@app.get("/push-client.js")
+def page_push_client():
+    """🔔 알림 버튼의 브라우저 쪽 코드."""
+    resp = send_from_directory(BASE_DIR, "push-client.js", mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache, max-age=0"
+    return resp
+
+
+# 웹푸시: VAPID 키 자동 생성·구독 보관·알림 발송 (/api/push/*)
+push_service.install(db, profile_of, uid_of, now_kst)
+push_service.register(app)
+
+
 # ------------------------------------------------------- 업로드 사진 보관
 # 인증샷·프로필 같은 이미지를 DB(uploaded_files)에도 넣어 둔다.  Render 무료
 # 플랜은 다시 배포될 때 디스크(data/uploads)가 비워지지만, DB 에 들어간 사진은
@@ -2610,6 +2633,9 @@ def api_auth_login():
 
         token = start_session(conn, uid)
         data = signed_in_payload(conn, uid)
+        if data.get("logged_in"):
+            # 🔔 누군가 앱에 새로 접속했다고 다른 팀원 기기에 알림 (같은 사람 10분 쿨다운)
+            push_service.notify_join(uid, data.get("name", ""))
         resp = jsonify(ok=True, fresh=fresh, user=data)
         return _set_session_cookie(resp, token)
     finally:
@@ -2942,6 +2968,10 @@ def api_checkin():
             )
         conn.commit()
 
+        # 🔔 새 인증 글을 '처음' 올린 순간이면 다른 팀원 기기로 알림
+        if posted and not had_post:
+            push_service.notify("post", uid)
+
         today = now_kst().date()
         perfect = perfect_days(conn)
         week = sums_from(conn, (today - timedelta(days=today.weekday())).isoformat())
@@ -3189,17 +3219,22 @@ def api_lounge():
     try:
         uid = uid_of()
         lite = (request.args.get("lite") or "") in ("1", "true", "yes")
-        # 하트비트: 자리가 이미 있으면 UPDATE 한 줄로 끝난다 (없을 때만 새로 만든다)
+        # 하트비트를 남기기 *직전* 의 자리 상태 — 라운지에 '새로 들어왔는지' 판단에 쓴다
+        row = conn.execute(
+            "SELECT last_seen, online FROM lounge WHERE uid=?", (uid,)
+        ).fetchone()
+        if (not row) and profile_of(conn, uid):
+            row = ensure_lounge(conn, uid)          # 처음 온 사람은 빈 자리를 만들어 준다
+        # 하트비트: 자리가 있으면 UPDATE 한 줄로 끝난다
         ts = now_kst().isoformat(timespec="seconds")
-        cur = conn.execute(
+        conn.execute(
             "UPDATE lounge SET last_seen=?, online=1 WHERE uid=?", (ts, uid)
         )
-        if cur.rowcount == 0 and profile_of(conn, uid):
-            ensure_lounge(conn, uid)
-            conn.execute(
-                "UPDATE lounge SET last_seen=?, online=1 WHERE uid=?", (ts, uid)
-            )
         conn.commit()
+        if row:
+            push_service.notify_entry(
+                conn, uid, (row["last_seen"] or ""), int((row["online"] or 0))
+            )
         people = lounge_list(conn)
         if lite:
             return jsonify(
@@ -3300,6 +3335,10 @@ def api_lounge_move():
         )
         conn.commit()
         p = profile_of(conn, uid) or {"name": "파트너", "emoji": "🔥"}
+        # 라운지 탭을 열자마자 오는 신호 — 이때 '새로 들어왔다'를 다른 기기에 알린다
+        push_service.notify_entry(
+            conn, uid, (row["last_seen"] or ""), int((row["online"] or 0)), p["name"]
+        )
         people = lounge_list(conn)
         return jsonify(
             ok=True,
@@ -3931,6 +3970,7 @@ def api_wish():
         coins = grant_coins(conn, uid, today_str(), "wish", today_str(),
                             wish_bonus(uid, today_str(), 10, 20))
         conn.commit()
+        push_service.notify("wish", uid)
         return jsonify(
             ok=True,
             id=wid,
@@ -4173,6 +4213,7 @@ def api_album_photo():
             (ALBUM_MAX,),
         )
         conn.commit()
+        push_service.notify("album", uid)
         return jsonify(ok=True, album=album_list(conn, uid))
     finally:
         conn.close()
