@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
@@ -23,6 +24,280 @@ KST = timezone(timedelta(hours=9))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR") or os.path.join(BASE_DIR, "data")
 DB_PATH = os.path.join(DATA_DIR, "data.sqlite3")
+
+# ------------------------------------------------------------ 저장소(DB) 엔진
+# DATABASE_URL 이 있으면 PostgreSQL(Neon·Supabase 같은 무료 DB)에 저장하고,
+# 없으면 지금까지처럼 data/data.sqlite3 파일에 저장한다.
+# 앱 코드는 SQLite 문법(? 플레이스홀더, AUTOINCREMENT …) 그대로 두고,
+# 아래 얇은 껍데기가 같은 문장이 PostgreSQL 에서도 돌아가게 바꿔 준다.
+DB_URL_RAW = (os.environ.get("DATABASE_URL") or "").strip()
+DB_IS_POSTGRES = bool(DB_URL_RAW)
+
+# 한 프로세스에서 구조(테이블) 점검을 마쳤는지.  요청마다 DDL 을 다시 돌리지 않게 한다.
+_PG_STATE = {"ready": False}
+# 여러 워커가 동시에 처음 켜질 때 테이블을 한 번만 만들게 잡는 잠금 번호
+PG_INIT_LOCK = 918273645
+PG_POOL_MAX = max(1, int(os.environ.get("PG_POOL_MAX", "8") or 8))
+
+try:                              # psycopg 는 PostgreSQL 모드에서만 필요하다
+    import psycopg
+    from psycopg.rows import dict_row
+    PG_DRIVER_ERRORS = (psycopg.Error,)
+    PG_INTEGRITY = (psycopg.IntegrityError,)
+except Exception:                 # SQLite 만 쓸 때는 없어도 그대로 돈다
+    psycopg = None
+    dict_row = None
+    PG_DRIVER_ERRORS = ()
+    PG_INTEGRITY = ()
+
+# SQLite·PostgreSQL 어느 쪽이든 '중복' 오류로 같이 잡는 묶음
+DB_INTEGRITY = (sqlite3.IntegrityError,) + PG_INTEGRITY
+DB_READ_ERRORS = (sqlite3.DatabaseError, TypeError) + PG_DRIVER_ERRORS
+
+# id 를 자동으로 매기는 테이블 — PostgreSQL 에서는 INSERT 뒤 RETURNING id 로 받는다.
+_PG_ID_TABLES = ("comments", "zone_sessions", "zone_photos", "wishes")
+
+
+def _pg_dsn():
+    """DATABASE_URL 을 psycopg 가 읽는 주소로 다듬는다."""
+    url = DB_URL_RAW
+    if url.startswith("postgres://"):          # 예전 형식(Heroku·Render) 정규화
+        url = "postgresql://" + url[len("postgres://"):]
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        query = parts.query or ""
+    except ValueError:
+        return url
+    if "sslmode=" not in query and host not in ("", "localhost", "127.0.0.1", "::1"):
+        # Neon·Supabase 는 SSL 을 요구한다.  주소에 없으면 require 로 붙여 준다.
+        url += ("&" if query else "?") + "sslmode=require"
+    return url
+
+
+def _pg_rewrite(sql):
+    """SQLite 문법 한 문장을 PostgreSQL 에서 돌아가는 문장으로 고친다."""
+    text = sql.strip()
+    head = re.match(r"(?is)^insert\s+or\s+ignore\s+into\b", text)
+    if head:
+        text = "INSERT INTO " + text[head.end():].lstrip()
+        if "on conflict" not in text.lower():
+            text = text.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+    text = re.sub(r"(?i)\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b",
+                  "BIGSERIAL PRIMARY KEY", text)
+    text = re.sub(r"(?i)\bBLOB\b", "BYTEA", text)
+    return text
+
+
+def _pg_bind(sql):
+    """? 를 %s 로 바꾸고, 문자열 안의 % 는 psycopg 규칙(%%)에 맞춘다."""
+    out = []
+    in_str = False
+    i = 0
+    while i < len(sql):
+        ch = sql[i]
+        if in_str:
+            if ch == "'":
+                if i + 1 < len(sql) and sql[i + 1] == "'":
+                    out.append("''")
+                    i += 2
+                    continue
+                in_str = False
+                out.append(ch)
+            else:
+                out.append("%%" if ch == "%" else ch)
+        elif ch == "'":
+            in_str = True
+            out.append(ch)
+        elif ch == "?":
+            out.append("%s")
+        elif ch == "%":
+            out.append("%%")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+_PG_IDLE = []                     # 쉬고 있는 연결 (요청마다 새로 접속하지 않게)
+_PG_LOCK = threading.Lock()
+
+
+def _pg_raw_connect():
+    raw = psycopg.connect(_pg_dsn(), row_factory=dict_row, connect_timeout=10)
+    try:
+        with raw.cursor() as cur:
+            cur.execute("CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+        raw.commit()
+    except psycopg.Error:         # 다른 워커가 먼저 만든 경우
+        raw.rollback()
+    return raw
+
+
+def _pg_checkout():
+    while True:
+        with _PG_LOCK:
+            raw = _PG_IDLE.pop() if _PG_IDLE else None
+        if raw is None:
+            return _pg_raw_connect()
+        if not raw.closed and not getattr(raw, "broken", False):
+            return raw
+        try:
+            raw.close()
+        except Exception:
+            pass
+
+
+def _pg_checkin(raw):
+    """쓰고 난 연결을 다음 요청이 이어 쓰게 돌려놓는다."""
+    try:
+        if raw.closed:
+            return
+        raw.rollback()            # 남아 있을 트랜잭션을 닫아 둔다
+    except Exception:
+        try:
+            raw.close()
+        except Exception:
+            pass
+        return
+    with _PG_LOCK:
+        if len(_PG_IDLE) < PG_POOL_MAX:
+            _PG_IDLE.append(raw)
+            return
+    try:
+        raw.close()
+    except Exception:
+        pass
+
+
+class _PgRows:
+    """이미 읽어 둔 결과를 sqlite3 커서처럼 다룰 수 있게 감싼다."""
+
+    def __init__(self, rows, lastrowid=None, rowcount=0):
+        self._rows = list(rows or [])
+        self._i = 0
+        self.lastrowid = lastrowid
+        self.rowcount = rowcount
+
+    def fetchone(self):
+        if self._i >= len(self._rows):
+            return None
+        row = self._rows[self._i]
+        self._i += 1
+        return row
+
+    def fetchall(self):
+        rows = self._rows[self._i:]
+        self._i = len(self._rows)
+        return rows
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+class PgConn:
+    """psycopg 연결을 sqlite3.Connection 처럼 쓰게 해 주는 얇은 껍데기."""
+
+    backend = "postgresql"
+
+    def __init__(self, raw):
+        self.raw = raw
+        self._done = False
+
+    # -- SQL 실행 ----------------------------------------------------
+    def execute(self, sql, params=()):
+        text = _pg_rewrite(sql)
+        if re.match(r"(?is)^pragma\b", text):
+            return self._pragma(text)
+        want_id = False
+        m = re.match(r"(?is)^insert\s+into\s+([a-z_][a-z0-9_]*)", text)
+        if m and m.group(1).lower() in _PG_ID_TABLES and "returning" not in text.lower():
+            text = text.rstrip().rstrip(";") + " RETURNING id"
+            want_id = True
+        params = tuple(params) if params else ()
+        cur = self.raw.cursor()
+        cur.execute(_pg_bind(text) if params else text, params or None)
+        if want_id:
+            row = cur.fetchone()
+            cur.close()
+            wid = int(row["id"]) if row else None
+            return _PgRows([], lastrowid=wid, rowcount=1 if wid is not None else 0)
+        rows = cur.fetchall() if cur.description is not None else []
+        count = cur.rowcount
+        cur.close()
+        return _PgRows(rows, rowcount=count)
+
+    def _pragma(self, text):
+        """PostgreSQL 에는 없는 PRAGMA 중 앱이 쓰는 것만 흉내 낸다."""
+        flat = text.lower().replace(" ", "")
+        if "user_version" in flat:
+            if "=" in text:                       # PRAGMA user_version=5
+                val = re.sub(r"[^0-9]", "", text.split("=", 1)[1]) or "0"
+                cur = self.raw.cursor()
+                cur.execute(
+                    "INSERT INTO app_meta(k, v) VALUES('schema_version', %s) "
+                    "ON CONFLICT(k) DO UPDATE SET v=excluded.v", (val,))
+                cur.close()
+                return _PgRows([], rowcount=1)
+            try:                                  # PRAGMA user_version
+                cur = self.raw.cursor()
+                cur.execute("SELECT v FROM app_meta WHERE k='schema_version'")
+                row = cur.fetchone()
+                cur.close()
+            except Exception:
+                self.raw.rollback()
+                row = None
+            version = int(row["v"]) if row and row["v"] else 0
+            return _PgRows([(version,)])
+        if "table_info" in flat:
+            found = re.search(r"\(([^)]*)\)", text)
+            table = (found.group(1) if found else "").strip(" '\"")
+            cur = self.raw.cursor()
+            cur.execute(
+                "SELECT column_name AS name, data_type AS type, "
+                "is_nullable AS notnull, column_default AS dflt_value "
+                "FROM information_schema.columns "
+                "WHERE table_name = %s AND table_schema = current_schema()", (table,))
+            rows = cur.fetchall()
+            cur.close()
+            return _PgRows(rows)
+        return _PgRows([])            # busy_timeout·journal_mode 등은 할 일이 없다
+
+    def executescript(self, script):
+        """DDL 묶음.  한 문장씩 실행해서 어디서 틀렸는지도 알 수 있게 한다."""
+        text = _pg_rewrite(script)
+        for stmt in text.split(";"):
+            stmt = stmt.strip()
+            if not stmt:
+                continue
+            cur = self.raw.cursor()
+            cur.execute(stmt)
+            cur.close()
+        return _PgRows([])
+
+    def commit(self):
+        self.raw.commit()
+
+    def rollback(self):
+        try:
+            self.raw.rollback()
+        except Exception:
+            pass
+
+    def close(self):
+        if self._done:
+            return
+        self._done = True
+        _pg_checkin(self.raw)
+
+
+def pg_db():
+    """PostgreSQL 연결 하나 (다 쓰면 close() 로 풀에 돌려준다)."""
+    if psycopg is None:
+        raise RuntimeError(
+            "DATABASE_URL 을 쓰려면 psycopg 가 필요해요. requirements.txt 를 설치해 주세요.")
+    return PgConn(_pg_checkout())
+
 
 # ---------------------------------------------------------------- 웹 로그인 설정
 COOKIE_NAME = "wezest_session"
@@ -788,7 +1063,7 @@ def today_str():
 
 # DB 구조 판 — 파일에 이 값이 적혀 있으면 구조 점검·마이그레이션을 건너뛴다.
 # (구조를 바꿀 때만 이 숫자를 올린다.)
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def db(fast=False):
@@ -798,17 +1073,25 @@ def db(fast=False):
     미니앱 백엔드는 요청마다 새로 뜨기 때문에, 0.5초 폴링처럼 자주 부르는
     길에서는 점검(executescript + PRAGMA table_info 네 번)을 아예 하지 않는다.
     """
-    if DATA_DIR and DATA_DIR != ".":
-        os.makedirs(DATA_DIR, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=8.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA busy_timeout=8000")
+    if DB_IS_POSTGRES:
+        conn = pg_db()
+        if _PG_STATE["ready"]:
+            return conn                # 이미 구조를 확인했으면 바로 쓴다
+    else:
+        if DATA_DIR and DATA_DIR != ".":
+            os.makedirs(DATA_DIR, exist_ok=True)
+        conn = sqlite3.connect(DB_PATH, timeout=8.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=8000")
     if fast:
         try:
             if conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION:
                 return conn
-        except (sqlite3.DatabaseError, TypeError):
-            pass                    # 처음 만든 파일이면 아래에서 제대로 만든다
+        except DB_READ_ERRORS:
+            pass                    # 처음 만든 DB 면 아래에서 제대로 만든다
+    if DB_IS_POSTGRES:
+        # 여러 워커가 동시에 처음 켜져도 테이블을 한 번만 만들게 한다.
+        conn.execute("SELECT pg_advisory_lock(%d)" % PG_INIT_LOCK)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(
         """
@@ -882,6 +1165,13 @@ def db(fast=False):
             photo      TEXT NOT NULL,
             thumb      TEXT,
             caption    TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS uploaded_files (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            filename   TEXT NOT NULL UNIQUE,
+            mime_type  TEXT NOT NULL DEFAULT 'application/octet-stream',
+            data       BLOB NOT NULL,
             created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS cheers (
@@ -975,6 +1265,10 @@ def db(fast=False):
         conn.execute("ALTER TABLE lounge ADD COLUMN pose TEXT NOT NULL DEFAULT ''")
     conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
     conn.commit()
+    if DB_IS_POSTGRES:
+        conn.execute("SELECT pg_advisory_unlock(%d)" % PG_INIT_LOCK)
+        conn.commit()
+        _PG_STATE["ready"] = True
     return conn
 
 
@@ -1979,9 +2273,98 @@ def page_favicon():
     return send_from_directory(BASE_DIR, "icon-192.png", mimetype="image/png")
 
 
+# ------------------------------------------------------- 업로드 사진 보관
+# 인증샷·프로필 같은 이미지를 DB(uploaded_files)에도 넣어 둔다.  Render 무료
+# 플랜은 다시 배포될 때 디스크(data/uploads)가 비워지지만, DB 에 들어간 사진은
+# 서비스가 새로 뜰 때도 그대로 남는다.  화면은 지금처럼 base64 로 바로 보내도
+# 되고(그러면 DB 의 checkins·zone_photos 에 저장된다), 파일로 올릴 때는
+# POST /api/upload → GET /uploads/<파일이름> 을 쓰면 된다.
+UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+UPLOAD_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
+UPLOAD_MIME_RE = re.compile(r"^image/(?:jpeg|jpg|png|webp)$")
+UPLOAD_EXT = {"image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp"}
+UPLOAD_MAX_BYTES = int(os.environ.get("UPLOAD_MAX_BYTES", str(380 * 1024)) or 380 * 1024)
+
+
+def store_upload(conn, filename, mime_type, data):
+    """업로드 파일을 DB 에 넣는다.  같은 파일이름이면 새 내용으로 바꾼다."""
+    ts = now_kst().isoformat(timespec="seconds")
+    conn.execute(
+        "INSERT INTO uploaded_files(filename, mime_type, data, created_at) "
+        "VALUES(?,?,?,?) ON CONFLICT(filename) DO UPDATE SET "
+        "mime_type=excluded.mime_type, data=excluded.data, created_at=excluded.created_at",
+        (filename, mime_type, data, ts),
+    )
+    return filename
+
+
+@app.post("/api/upload")
+def api_upload():
+    """사진 한 장을 DB 에 보관하고 주소를 돌려준다.
+
+    보내는 모양: {"data": "data:image/jpeg;base64,..."} 또는
+                {"base64": "...", "mime": "image/jpeg", "filename": "인증샷.jpg"}
+    """
+    body = request.get_json(silent=True) or {}
+    raw = body.get("data") or body.get("base64") or ""
+    mime = str(body.get("mime") or body.get("mime_type") or "").strip().lower()
+    name = str(body.get("filename") or "").strip()
+    if isinstance(raw, str) and raw.startswith("data:"):
+        head, _, b64 = raw.partition(",")
+        raw = b64
+        mime = (head[5:].split(";")[0] or mime).strip().lower()
+    if not isinstance(raw, str) or not raw:
+        return fail("사진을 읽지 못했어요")
+    if not UPLOAD_MIME_RE.match(mime):
+        return fail("사진 파일(jpg·png·webp)만 올릴 수 있어요")
+    try:
+        blob = base64.b64decode(raw, validate=True)
+    except (ValueError, TypeError):
+        return fail("사진을 읽지 못했어요")
+    if not blob:
+        return fail("사진을 읽지 못했어요")
+    if len(blob) > UPLOAD_MAX_BYTES:
+        return fail("사진이 너무 커요 (최대 %dKB)" % (UPLOAD_MAX_BYTES // 1024))
+    if not UPLOAD_NAME_RE.match(name) or "." not in name:
+        name = "%s_%s.%s" % (now_kst().strftime("%Y%m%d%H%M%S"),
+                             secrets.token_hex(4), UPLOAD_EXT.get(mime, "jpg"))
+    conn = db()
+    try:
+        store_upload(conn, name, mime, blob)
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify(ok=True, filename=name, url="uploads/" + name, bytes=len(blob))
+
+
+@app.get("/uploads/<path:filename>")
+def uploaded_file(filename):
+    """업로드 사진.  DB 에 있으면 DB 에서, 없으면 예전처럼 디스크에서 읽는다."""
+    if ".." in filename or not UPLOAD_NAME_RE.match(filename):
+        return fail("그런 파일이 없어요", 404)
+    conn = db()
+    try:
+        row = conn.execute(
+            "SELECT mime_type, data FROM uploaded_files WHERE filename=?", (filename,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if row:
+        resp = Response(bytes(row["data"] or b""), mimetype=row["mime_type"] or "application/octet-stream")
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp
+    if os.path.isfile(os.path.join(UPLOAD_DIR, filename)):
+        resp = send_from_directory(UPLOAD_DIR, filename)
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp
+    return fail("그런 파일이 없어요", 404)
+
+
 @app.get("/api/health")
 def api_health():
-    return jsonify(ok=True, app="wezest-10core")
+    """살아 있는지 + 지금 어느 DB 에 저장하는지 (주소·비밀번호는 안 보여 준다)."""
+    return jsonify(ok=True, app="wezest-10core",
+                   db=("postgresql" if DB_IS_POSTGRES else "sqlite"))
 
 
 # ------------------------------------------------------------------ 로그인
@@ -2126,7 +2509,7 @@ def api_auth_login():
             try:
                 uid = _make_account(conn, name, gender)
                 fresh = True
-            except sqlite3.IntegrityError:
+            except DB_INTEGRITY:
                 # 같은 이름으로 두 사람이 동시에 들어온 경우 → 먼저 만들어진 계정으로 보낸다
                 conn.rollback()
                 row = conn.execute(
@@ -2996,7 +3379,6 @@ def api_product_chips():
 def api_zone_session_delete():
     """잡아 둔 약속을 지운다. 올린 사람 본인이나 방장(owner)만 지울 수 있다."""
     uid = uid_of()
-    role = role_of(conn, uid)
     body = request.get_json(silent=True) or {}
     sid = body.get("id")
     if isinstance(sid, bool) or not isinstance(sid, int):
@@ -3004,6 +3386,7 @@ def api_zone_session_delete():
 
     conn = db()
     try:
+        role = role_of(conn, uid)
         row = conn.execute("SELECT * FROM zone_sessions WHERE id=?", (sid,)).fetchone()
         if not row:
             return fail("이미 지워진 약속이에요", 404)
@@ -3257,9 +3640,9 @@ def api_meeting_link():
 @app.post("/api/meeting_clear")
 def api_meeting_clear():
     uid = uid_of()
-    role = role_of(conn, uid)
     conn = db()
     try:
+        role = role_of(conn, uid)
         row = conn.execute(
             "SELECT by_uid FROM settings WHERE key='meeting'"
         ).fetchone()

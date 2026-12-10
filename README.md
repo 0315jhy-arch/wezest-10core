@@ -6,7 +6,7 @@
 - 도장판(10코어) · 오늘의 인증 · 랭킹
 - 3D 라운지(캐릭터·자리·존) · 퀸쿡존 · AI 제품 상담소 · 프로모션 게시판
 - 사진 인증, 라운지 사진 찍기, 옷장(코인)
-- 모든 기록은 서버의 `data/data.sqlite3` 한 파일에 저장돼요.
+- 모든 기록은 `DATABASE_URL`(무료 PostgreSQL — Neon·Supabase)에 저장해요. `DATABASE_URL` 이 없으면 예전처럼 서버의 `data/data.sqlite3` 한 파일에 저장돼요.
 
 ---
 
@@ -73,7 +73,30 @@
    Start Command `gunicorn -w 2 -b 0.0.0.0:$PORT app:app` 를 넣어도 돼요.)
 4. 2~3분 뒤 `https://wezest-10core.onrender.com` 같은 주소가 나와요. 그 주소를 카톡으로 공유하면 끝!
 
-> **무료 플랜 주의**: Render 무료는 한동안 아무도 안 들어오면 잠들고, 다시 켜질 때 파일이 초기화될 수 있어요. 그러면 도장·사진 기록이 사라져요. 기록을 꼭 지켜야 하면 **Starter(월 $7)** 로 올리고 `render.yaml` 의 `disk:` 주석을 풀어 주세요(그러면 데이터가 계속 남아요).
+> **무료 플랜 주의**: Render 무료는 한동안 아무도 안 들어오면 잠들고, 다시 켜질 때 서버 안의 파일(`data/`)이 초기화될 수 있어요. 그러면 도장·사진 기록이 사라져요.
+> **그래서 아래 2-1 처럼 무료 PostgreSQL(Neon)을 연결해 두세요.** DB 에 저장하면 서비스가 잠들었다 다시 켜지거나, 새로 배포돼도 기록이 그대로 남아요. (Starter 플랜으로 올려 `disk:` 주석을 푸는 예전 방법도 그대로 쓸 수 있어요.)
+
+### 2-1. 기록이 절대 사라지지 않게 — 무료 PostgreSQL 연결 (5분)
+
+Render 무료 플랜은 다시 배포할 때 서버 안의 파일을 비워요. 기록·사진을 DB 에 넣어 두면 그때도 그대로 남아요. **Neon** 은 무료로 쓰는 PostgreSQL 이에요.
+
+1. <https://neon.tech> 에서 **Sign up**(GitHub 계정으로 바로 가입)해요.
+2. **Create project** → 이름은 아무거나(예: `wezest`) → **Create**.
+3. 화면에 나오는 **Connection string** 을 복사해요. 모양은 이래요.
+
+   ```
+   postgresql://아이디:비밀번호@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   ```
+
+   (`postgres://` 로 시작해도 괜찮아요. 앱이 알아서 맞춰요.)
+4. Render → 내 서비스 → **Environment** → **Add Environment Variable**
+   - Key: `DATABASE_URL`
+   - Value: 방금 복사한 주소
+5. **Save Changes** → 자동으로 다시 배포돼요. 1~2분 뒤 `https://내주소/api/health` 를 열어서 `"db":"postgresql"` 이 나오면 연결된 거예요 (`"db":"sqlite"` 면 아직 파일에 저장 중).
+
+> **처음 연결하면 기록은 비어 있어요.** 지금까지 `data/data.sqlite3` 에 쌓인 기록은 서버 안에만 있어서 자동으로 옮겨지지 않아요. 예전 기록을 살려야 하면 그 파일을 먼저 내려받아 두고 알려 주세요(옮기는 스크립트는 `_test/migrate_sqlite_to_pg.py`).
+
+> Supabase 도 똑같아요. Supabase → **Project Settings → Database → Connection string(URI)** 을 `DATABASE_URL` 에 넣으면 돼요. 무료 Neon 은 한동안 안 쓰면 잠들었다가 첫 접속에 다시 깨어나요(첫 화면이 몇 초 늦을 수 있어요).
 
 ### 방법 B — Railway
 
@@ -129,7 +152,10 @@ Render·Railway 는 **Environment / Variables** 화면에서, PythonAnywhere 는
 | 이름 | 기본값 | 설명 |
 | --- | --- | --- |
 | `TEAM_CODE` | `wezest10core` | 입장할 때 넣는 팀 공통 코드(대소문자 구분 없이 `wezest10core`/`WEZEST10CORE`). 비워 두면(`""`) 코드 없이 이름만으로 들어와요. |
-| `DATA_DIR` | `./data` | 기록 파일을 둘 폴더. 볼륨을 붙일 때 바꿔요. |
+| `DATABASE_URL` | (없음) | 무료 PostgreSQL 주소(`postgresql://…`). 넣으면 모든 기록·사진이 이 DB 에 저장돼요. 비워 두면 `data/data.sqlite3` 파일에 저장해요. |
+| `DATA_DIR` | `./data` | (SQLite 일 때) 기록 파일을 둘 폴더. 볼륨을 붙일 때 바꿔요. |
+| `PG_POOL_MAX` | `8` | PostgreSQL 연결을 몇 개까지 같이 쓸지. 무료 DB 는 그대로 두세요. |
+| `UPLOAD_MAX_BYTES` | `389120` | 업로드 사진 한 장의 최대 크기(바이트, 기본 380KB). |
 | `OWNER_NAME` | (없음) | 이 이름으로 들어온 사람을 방장으로 고정해요. 비워 두면 **처음 가입한 사람**이 방장. |
 | `ALLOW_HEADER_AUTH` | `0` | 피클 미니앱처럼 `X-User` 헤더를 주는 곳에 다시 올릴 때만 `1`. 공개 웹에서는 꼭 `0`. |
 
