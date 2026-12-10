@@ -1,0 +1,30 @@
+# Render.com 에서 그대로 배포되는 설정 파일
+# https://render.com → New + → Blueprint → 이 폴더를 올린 GitHub 저장소 선택
+services:
+  - type: web
+    name: wezest-10core
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT app:app
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      # 팀 입장 코드 (앱을 열 때 입력하는 코드). 바꾸고 싶으면 여기 값을 고치세요.
+      - key: TEAM_CODE
+        value: "10core"
+      # 방장(약속·화상방 링크를 지울 수 있는 사람)을 이름으로 고정하고 싶을 때
+      # - key: OWNER_NAME
+      #   value: "하연"
+      #
+      # 무료 플랜은 디스크가 잠깐 쓰는 공간이라, 서비스가 다시 켜질 때
+      # data/ 폴더(도장·사진)가 비워질 수 있어요. 데이터를 계속 보관하려면
+      # Starter 플랜으로 올리고 아래 disk 주석을 풀어 주세요.
+      # - key: DATA_DIR
+      #   value: /var/data
+    # disk:
+    #   name: wezest-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
