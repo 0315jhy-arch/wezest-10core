@@ -6,6 +6,7 @@ No Pickle app needed.
 """
 
 import base64
+import calendar
 import hashlib
 import hmac
 import json
@@ -15,6 +16,7 @@ import re
 import secrets
 import sqlite3
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
@@ -57,7 +59,7 @@ DB_READ_ERRORS = (sqlite3.DatabaseError, TypeError) + PG_DRIVER_ERRORS
 
 # id 를 자동으로 매기는 테이블 — PostgreSQL 에서는 INSERT 뒤 RETURNING id 로 받는다.
 _PG_ID_TABLES = ("comments", "zone_sessions", "zone_photos", "wishes", "album_photos",
-                 "meeting_reviews")
+                 "meeting_reviews", "board_events")
 
 
 def _pg_dsn():
@@ -357,12 +359,23 @@ ZONES = [
      "sub": "암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요"},
     {"id": "sofa", "name": "중앙 소파", "emoji": "🛋️",
      "sub": "중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리"},
+    {"id": "book", "name": "책읽기존", "emoji": "📖",
+     "sub": "타이머 10분 이상 읽고 멈추면 책 읽기 도장 자동 체크"},
+    {"id": "audio", "name": "음원듣기존", "emoji": "🎧",
+     "sub": "타이머 20분 이상 들으면 음원듣기 도장 자동 체크"},
+    {"id": "reflexer", "name": "리플렉서 발마사지존", "emoji": "🦶",
+     "sub": "타이머 10분 이상이면 제품 애용 도장 자동 체크"},
+    {"id": "event", "name": "이벤트존", "emoji": "💎",
+     "sub": "이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요"},
+    {"id": "board", "name": "전광판", "emoji": "📺",
+     "sub": "실시간 리더들의 10코어 현황 중계"},
 ]
 ZONE_MAP = {z["id"]: z for z in ZONES}
 
 # 앉을 수 있는 자리 (존 자리 + 중앙 소파 6석).  빈 문자열은 '서 있음'.
 SEAT_IDS = {"ride", "ride1", "ride2", "ride3", "derma", "shelf", "cafe", "promo",
-            "queen", "award", "wish_tree", "sofa"} | {"sofa%d" % i for i in range(1, 7)} \
+            "queen", "award", "wish_tree", "sofa", "book", "audio", "reflexer",
+            "event", "board", "pv", "album"} | {"sofa%d" % i for i in range(1, 7)} \
            | {"soop%d" % i for i in range(1, 6)}
 
 # 실시간 접속 — 마지막 신호(하트비트)가 이 시간 안이면 라운지에 있는 사람으로 본다.
@@ -511,6 +524,23 @@ SHOP = [
     {"id": "hand_bal_gut", "kind": "hand", "name": "것모닝 로고 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
     {"id": "hand_bal_ride", "kind": "hand", "name": "25센트 라이드 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
     {"id": "hand_bal_wezest", "kind": "hand", "name": "WEZEST 로고 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
+    # 2026-12 요청: 남녀 의상·소품 색/모양 다양화
+    {"id": "dress_mint", "kind": "outfit", "name": "민트 플레어 원피스", "price": 2100, "emoji": "👗", "gender": "female"},
+    {"id": "dress_lavender", "kind": "outfit", "name": "라벤더 롱드레스", "price": 2300, "emoji": "💜", "gender": "female"},
+    {"id": "knit_pink", "kind": "outfit", "name": "핑크 니트+스커트", "price": 1700, "emoji": "🌸", "gender": "female"},
+    {"id": "jacket_olive_m", "kind": "outfit", "name": "올리브 워크자켓", "price": 1600, "emoji": "🧥", "gender": "male"},
+    {"id": "shirt_stripe_m", "kind": "outfit", "name": "스트라이프 셔츠", "price": 1400, "emoji": "👔", "gender": "male"},
+    {"id": "hoodie_mustard", "kind": "outfit", "name": "머스타드 후드", "price": 1500, "emoji": "💛", "gender": "unisex"},
+    {"id": "acc_pearl_pin", "kind": "acc", "name": "진주 헤어핀", "price": 1200, "emoji": "🤍", "gender": "female"},
+    {"id": "acc_star_earring", "kind": "acc", "name": "별 귀걸이", "price": 1300, "emoji": "⭐", "gender": "female"},
+    {"id": "acc_cap_red", "kind": "acc", "name": "레드 볼캡", "price": 1200, "emoji": "🧢", "gender": "unisex"},
+    {"id": "acc_bucket_denim", "kind": "acc", "name": "데님 버킷햇", "price": 1400, "emoji": "👒", "gender": "unisex"},
+    {"id": "bag_mint_cross", "kind": "bag", "name": "민트 크로스백", "price": 1500, "emoji": "👜", "gender": "female"},
+    {"id": "shoes_red_run", "kind": "shoes", "name": "레드 러닝화", "price": 1300, "emoji": "👟", "gender": "unisex"},
+    {"id": "hand_book", "kind": "hand", "name": "읽던 책", "price": 1100, "emoji": "📖", "gender": "unisex"},
+    {"id": "hand_headphone", "kind": "hand", "name": "음원 헤드폰", "price": 1400, "emoji": "🎧", "gender": "unisex"},
+    # 월말 이벤트 전용 — 상점에서 살 수 없고 1등에게만 지급된다
+    {"id": "acc_diamond_headband", "kind": "acc", "name": "한정판 다이아몬드 머리띠", "price": 0, "emoji": "💎", "gender": "unisex", "event": "💎 월간 10코어 1등 한정판", "event_only": True},
 ]
 SHOP_MAP = {i["id"]: i for i in SHOP}
 FREE_ITEMS = ["tee_basic", "acc_none", "hair_bob", "hair_m_short", "hair_dandy",
@@ -1083,7 +1113,7 @@ def product_answer(question):
 
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 512 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024  # 선명한 사진(최대 약 460KB JSON) 수용
 # Render·Railway 같은 프록시 뒤에서도 https·도메인·상대경로가 맞게 동작한다.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
@@ -1099,7 +1129,7 @@ def today_str():
 
 # DB 구조 판 — 파일에 이 값이 적혀 있으면 구조 점검·마이그레이션을 건너뛴다.
 # (구조를 바꿀 때만 이 숫자를 올린다.)
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 def db(fast=False):
@@ -1294,6 +1324,36 @@ def db(fast=False):
         CREATE INDEX IF NOT EXISTS idx_wishes_month ON wishes(month_key, id);
         CREATE INDEX IF NOT EXISTS idx_album_photos ON album_photos(id);
         CREATE INDEX IF NOT EXISTS idx_wish_prayers_wish ON wish_prayers(wish_id);
+        CREATE TABLE IF NOT EXISTS board_events (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind       TEXT NOT NULL DEFAULT 'stamp',
+            uid        TEXT NOT NULL DEFAULT '',
+            name       TEXT NOT NULL DEFAULT '',
+            text       TEXT NOT NULL,
+            item       INTEGER NOT NULL DEFAULT -1,
+            n          INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_board_events_id ON board_events(id);
+        CREATE TABLE IF NOT EXISTS soop_attendance (
+            day        TEXT NOT NULL,
+            uid        TEXT NOT NULL,
+            mode       TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (day, uid)
+        );
+        CREATE TABLE IF NOT EXISTS monthly_awards (
+            month_key  TEXT PRIMARY KEY,
+            uid        TEXT NOT NULL,
+            name       TEXT NOT NULL DEFAULT '',
+            score      INTEGER NOT NULL DEFAULT 0,
+            item_id    TEXT NOT NULL DEFAULT 'acc_diamond_headband',
+            granted_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS notify_log (
+            key        TEXT PRIMARY KEY,
+            sent_at    TEXT NOT NULL
+        );
         """
     )
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(checkins)")}
@@ -2383,6 +2443,304 @@ def promo_live_notices():
     return out
 
 
+# ------------------------------------------------------- 전광판·월간 이벤트
+# 2026-12 요청: 소원트리 자리에 실시간 전광판, 매일 우수자, 매월 부분별 1등,
+# 월말 1등에게 한정판 다이아몬드 머리띠 지급, 기록 매월 리셋.
+ITEM_NAMES = ["체력단련", "책읽기", "음원듣기", "미팅 참석", "제품 애용",
+              "소비자 관리", "사업 설명", "상담", "신뢰 쌓기", "온라인 소통"]
+DIAMOND_HEADBAND = "acc_diamond_headband"
+AWARD_START_MONTH = "2026-12"   # 이 달부터 월말 머리띠 이벤트를 시작한다
+PV_GOALS = [
+    "opv없애기",
+    "신규소비자에게 제품전달하기",
+    "뉴핀달성하기",
+    "빅제품 이스프링 전달하기",
+    "빅제품 엣모스피어스카이 전달하기",
+    "빅제품 더마아키텍트 전달하기",
+    "빅제품 옵티미스트 전달하기",
+    "빅제품 리플렉스1699 전달하기",
+    "신규 소비자에게 제품 체험 약속잡기",
+    "파트너와 함께 PV 점검하기",
+]
+
+
+def board_event(conn, kind, uid, name, text, item=-1, n=0):
+    """전광판에 한 줄 남긴다. 커밋은 부르는 쪽에서 한다."""
+    ts = now_kst().isoformat(timespec="seconds")
+    conn.execute(
+        "INSERT INTO board_events(kind, uid, name, text, item, n, created_at) "
+        "VALUES(?,?,?,?,?,?,?)",
+        (kind, uid or "", (name or "")[:30], text[:160], int(item), int(n), ts),
+    )
+    # 전광판 기록은 최근 300줄만 남긴다 (DB가 무한히 커지지 않게)
+    conn.execute(
+        "DELETE FROM board_events WHERE id NOT IN "
+        "(SELECT id FROM board_events ORDER BY id DESC LIMIT 300)"
+    )
+
+
+def month_range(month_key):
+    """'2026-12' → ('2026-12-01', '2027-01-01')"""
+    year, month = [int(v) for v in month_key.split("-")]
+    start = "%04d-%02d-01" % (year, month)
+    if month == 12:
+        end = "%04d-01-01" % (year + 1)
+    else:
+        end = "%04d-%02d-01" % (year, month + 1)
+    return start, end
+
+
+def month_leaders(conn, month_key=None):
+    """이번 달(또는 지정한 달) 부분별 1등과 전체 1등. 기록은 매월 새로 센다."""
+    month_key = month_key or month_prefix()
+    start, end = month_range(month_key)
+    profs = all_profiles(conn)
+    per_item = [dict() for _ in range(TOTAL)]
+    totals = {}
+    for row in conn.execute(
+        "SELECT uid, items, n FROM checkins WHERE day>=? AND day<?", (start, end)
+    ):
+        uid = row["uid"]
+        totals[uid] = totals.get(uid, 0) + int(row["n"] or 0)
+        for item in today_items(row):
+            per_item[item][uid] = per_item[item].get(uid, 0) + 1
+
+    def best(counts):
+        if not counts:
+            return None
+        uid = sorted(counts, key=lambda k: (-counts[k], (profs.get(k) or {}).get("name", "")))[0]
+        if counts[uid] <= 0:
+            return None
+        who = profs.get(uid) or {"name": "파트너", "emoji": "🔥"}
+        return {"key": uid, "name": who["name"], "emoji": who["emoji"],
+                "count": int(counts[uid])}
+
+    leaders = []
+    for item in range(TOTAL):
+        leaders.append({"item": item, "name": ITEM_NAMES[item],
+                        "leader": best(per_item[item])})
+    return {"month": month_key, "leaders": leaders, "overall": best(totals)}
+
+
+def board_of(conn):
+    """전광판 데이터 — 실시간 중계 + 오늘 우수자 + 이번 달 부분별 1등."""
+    profs = all_profiles(conn)
+    events = []
+    for r in conn.execute(
+        "SELECT id, kind, uid, name, text, item, n, created_at "
+        "FROM board_events ORDER BY id DESC LIMIT 30"
+    ):
+        events.append({
+            "id": int(r["id"]), "kind": r["kind"], "key": r["uid"],
+            "name": r["name"], "text": r["text"], "item": int(r["item"]),
+            "n": int(r["n"]), "created_at": r["created_at"],
+        })
+    today = today_str()
+    best_n = 0
+    today_best = []
+    for r in conn.execute(
+        "SELECT uid, n FROM checkins WHERE day=? AND n>0 ORDER BY n DESC, updated_at ASC",
+        (today,),
+    ):
+        n = int(r["n"] or 0)
+        if n > best_n:
+            best_n = n
+            today_best = []
+        if n == best_n and len(today_best) < 5:
+            who = profs.get(r["uid"]) or {"name": "파트너", "emoji": "🔥"}
+            today_best.append({"key": r["uid"], "name": who["name"],
+                               "emoji": who["emoji"], "n": n})
+    monthly = month_leaders(conn)
+    award = conn.execute(
+        "SELECT month_key, uid, name, score, granted_at FROM monthly_awards "
+        "ORDER BY month_key DESC LIMIT 1"
+    ).fetchone()
+    return {
+        "events": events,
+        "today_best": today_best,
+        "today_best_n": best_n,
+        "month": monthly["month"],
+        "month_leaders": monthly["leaders"],
+        "month_overall": monthly["overall"],
+        "last_award": ({"month": award["month_key"], "key": award["uid"],
+                        "name": award["name"], "score": int(award["score"]),
+                        "granted_at": award["granted_at"]} if award else None),
+        "event_notice": "이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!",
+        "pv_goals": PV_GOALS,
+    }
+
+
+def grant_monthly_award(conn, month_key):
+    """그 달 10코어 기록 1등 옷장에 다이아몬드 머리띠 지급 (중복 지급 방지).
+
+    monthly_awards 에 먼저 한 줄을 차지한 쪽만 지급하므로, 워커가 여럿이어도
+    한 번만 지급된다. 지급했으면 정보 dict, 이미 지급했거나 1등이 없으면 None.
+    커밋은 이 함수 안에서 한다.
+    """
+    if month_key < AWARD_START_MONTH:
+        return None
+    overall = month_leaders(conn, month_key)["overall"]
+    if not overall or overall["count"] <= 0:
+        return None
+    ts = now_kst().isoformat(timespec="seconds")
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO monthly_awards(month_key, uid, name, score, item_id, granted_at) "
+        "VALUES(?,?,?,?,?,?)",
+        (month_key, overall["key"], overall["name"], overall["count"],
+         DIAMOND_HEADBAND, ts),
+    )
+    if not cur.rowcount:
+        conn.rollback()
+        return None
+    row = wallet_row(conn, overall["key"])
+    owned = json_list(row["owned_json"])
+    if DIAMOND_HEADBAND not in owned:
+        owned.append(DIAMOND_HEADBAND)
+        conn.execute(
+            "UPDATE wallets SET owned_json=?, updated_at=? WHERE uid=?",
+            (json.dumps(owned), ts, overall["key"]),
+        )
+    month_no = int(month_key.split("-")[1])
+    text = "%d월 10코어 우수자 %s님이 한정판 다이아몬드 머리띠를 받았어요!" % (
+        month_no, overall["name"])
+    board_event(conn, "award", overall["key"], overall["name"], text)
+    conn.commit()
+    return {"month": month_key, "key": overall["key"], "name": overall["name"],
+            "score": overall["count"], "text": text}
+
+
+def announce_monthly_award(info):
+    if not info:
+        return
+    push_service.notify_custom(
+        "💎 한정판 다이아몬드 머리띠를 받았어요!",
+        "축하해요! 옷장에 한정판 다이아몬드 머리띠가 들어갔어요.",
+        kind="award", only_uid=info["key"])
+    push_service.notify_custom(
+        "💎 " + info["text"], "전광판에서 확인해 보세요.",
+        kind="award", exclude_uid=info["key"])
+
+
+def maybe_grant_monthly_awards(conn):
+    """월말(달 끝나는 날 23:50 이후) 지급 + 서버가 자고 있어 놓쳤으면 다음 달에 따라잡기."""
+    now = now_kst()
+    granted = []
+    # 지난달 따라잡기 — 월말 밤에 서버가 꺼져 있었어도 지급이 빠지지 않는다
+    if now.month == 1:
+        prev = "%04d-12" % (now.year - 1)
+    else:
+        prev = "%04d-%02d" % (now.year, now.month - 1)
+    info = grant_monthly_award(conn, prev)
+    if info:
+        granted.append(info)
+    last_day = calendar.monthrange(now.year, now.month)[1]
+    if now.day == last_day and (now.hour, now.minute) >= (23, 50):
+        info = grant_monthly_award(conn, month_prefix())
+        if info:
+            granted.append(info)
+    for info in granted:
+        announce_monthly_award(info)
+    return granted
+
+
+def soop_attendance_of(conn, uid=""):
+    """오늘 soop미팅 참석 표시 — 오프라인 함께할 사람 / 온라인 참석."""
+    profs = all_profiles(conn)
+    out = {"day": today_str(), "offline": [], "online": [], "mine": ""}
+    for r in conn.execute(
+        "SELECT uid, mode FROM soop_attendance WHERE day=? ORDER BY updated_at",
+        (today_str(),),
+    ):
+        who = profs.get(r["uid"]) or {"name": "파트너", "emoji": "🔥"}
+        entry = {"key": r["uid"], "name": who["name"], "emoji": who["emoji"]}
+        if r["mode"] in ("offline", "online"):
+            out[r["mode"]].append(entry)
+        if uid and r["uid"] == uid:
+            out["mine"] = r["mode"]
+    return out
+
+
+# ------------------------------------------------------- 정기 알림 스케줄러
+# 매일 08:00 굿모닝카페 인증 · 매일 22:00 텐코어 코인 ·
+# soop미팅(월·목 10:30 / 19:30) 시작 10분 전 후기 +5코인 안내.
+# 시간대는 Asia/Seoul(KST). notify_log 에 먼저 한 줄을 차지한 워커만 보내므로
+# gunicorn 워커가 여럿이어도 중복 발송되지 않는다.
+DAILY_NOTICES = [
+    (8, 0, "morning", "🌅 굿모닝카페에 굿모닝 인증해요!",
+     "것모닝카페에서 굿모닝 인증하고 하루를 시작해요."),
+    (22, 0, "night", "🪙 텐코어 쓰고 코인 받아요!",
+     "오늘 도장을 마저 찍고 코인을 받아 가세요."),
+]
+# (요일 Mon=0, 시, 분) — 미팅 시작 시각. 알림은 10분 전에 보낸다.
+SOOP_MEETING_STARTS = [(0, 10, 30), (0, 19, 30), (3, 10, 30), (3, 19, 30)]
+NOTICE_WINDOW_MIN = 30     # 서버가 잠깐 자고 있었어도 30분 안이면 따라 보낸다
+
+
+def claim_notice(conn, key):
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO notify_log(key, sent_at) VALUES(?,?)",
+        (key, now_kst().isoformat(timespec="seconds")),
+    )
+    conn.commit()
+    return bool(cur.rowcount)
+
+
+def scheduler_tick(now=None):
+    """정기 알림·월말 지급 점검 한 번. 보낸 알림 키 목록을 돌려준다 (테스트용)."""
+    now = now or now_kst()
+    sent = []
+    conn = db()
+    try:
+        for hour, minute, kind, title, body in DAILY_NOTICES:
+            target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            delta = (now - target).total_seconds()
+            if 0 <= delta < NOTICE_WINDOW_MIN * 60:
+                key = "%s:%s" % (kind, now.date().isoformat())
+                if claim_notice(conn, key):
+                    push_service.notify_custom(title, body, kind=kind)
+                    sent.append(key)
+        for weekday, hour, minute in SOOP_MEETING_STARTS:
+            if now.weekday() != weekday:
+                continue
+            start = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            target = start - timedelta(minutes=10)
+            delta = (now - target).total_seconds()
+            if 0 <= delta < NOTICE_WINDOW_MIN * 60:
+                key = "soop:%s:%02d%02d" % (now.date().isoformat(), hour, minute)
+                if claim_notice(conn, key):
+                    push_service.notify_custom(
+                        "💻 soop미팅 10분 전이에요!",
+                        "미팅 듣고 후기를 남기면 +5코인을 드려요.",
+                        kind="soop")
+                    sent.append(key)
+        maybe_grant_monthly_awards(conn)
+    finally:
+        conn.close()
+    return sent
+
+
+_SCHEDULER_STARTED = {"on": False}
+
+
+def start_scheduler():
+    """백그라운드 스레드로 30초마다 점검한다. WEZEST_SCHEDULER=0 이면 끈다."""
+    if _SCHEDULER_STARTED["on"]:
+        return
+    if os.environ.get("WEZEST_SCHEDULER", "1") == "0":
+        return
+    _SCHEDULER_STARTED["on"] = True
+
+    def loop():
+        while True:
+            try:
+                scheduler_tick()
+            except Exception:
+                pass            # 점검 한 번 실패해도 다음 점검은 계속한다
+            time.sleep(30)
+
+    threading.Thread(target=loop, name="wezest-scheduler", daemon=True).start()
+
+
 # ------------------------------------------------------- web page & icons
 
 @app.get("/")
@@ -2446,6 +2804,7 @@ def page_push_client():
 # 웹푸시: VAPID 키 자동 생성·구독 보관·알림 발송 (/api/push/*)
 push_service.install(db, profile_of, uid_of, now_kst)
 push_service.register(app)
+start_scheduler()
 
 
 # ------------------------------------------------------- 업로드 사진 보관
@@ -2737,7 +3096,8 @@ def api_load():
             r["uid"]: {"name": r["name"], "emoji": r["emoji"]}
             for r in conn.execute("SELECT uid, name, emoji FROM profiles")
         }
-        week = sums_from(conn, week_start)
+        # 기록은 매월 리셋 — 주가 달을 넘어가도 이번 달 기록만 센다
+        week = sums_from(conn, max(week_start, month_start))
         month = sums_from(conn, month_start)
         perfect = perfect_days(conn)
         comment_map = comments_of(conn, t)
@@ -2775,6 +3135,25 @@ def api_load():
                 }
             )
 
+        # 피드 글은 한 달 동안 쌓이고 달이 바뀌면 리셋된다
+        # (지난달 글은 지우지 않고 이번 달 피드에서만 빠진다)
+        feed_month = []
+        for row in conn.execute(
+            "SELECT uid, day, items, n, memo, items_memo, updated_at, posted, "
+            "(thumb IS NOT NULL) AS has_photo FROM checkins "
+            "WHERE posted=1 AND day>=? ORDER BY day DESC, updated_at DESC LIMIT 200",
+            (month_start,),
+        ):
+            p = profs.get(row["uid"]) or {"name": "파트너", "emoji": "🔥"}
+            feed_month.append({
+                "key": row["uid"], "name": p["name"], "emoji": p["emoji"],
+                "day": row["day"], "n": int(row["n"] or 0),
+                "items": today_items(row), "items_memo": memos_of(row),
+                "memo": row["memo"] or "", "posted": True,
+                "has_photo": bool(row["has_photo"]),
+                "updated_at": row["updated_at"],
+            })
+
         ranking = []
         for uid, p in profs.items():
             ranking.append(
@@ -2802,6 +3181,10 @@ def api_load():
             month_start=month_start,
             total=TOTAL,
             feed=feed,
+            feed_month=feed_month,
+            board=board_of(conn),
+            soop_attendance=soop_attendance_of(conn, uid_of()),
+            pv_goals=PV_GOALS,
             ranking=ranking,
             lounge=lounge_list(conn),
             meeting=meeting_of(conn),
@@ -2992,8 +3375,8 @@ def api_checkin():
                 if photo is None:
                     photo_url, thumb_url = None, None
                 elif isinstance(photo, dict):
-                    photo_url = clean_image(photo.get("data"), 90000)
-                    thumb_url = clean_image(photo.get("thumb"), 30000) or photo_url
+                    photo_url = clean_image(photo.get("data"), 420000)
+                    thumb_url = clean_image(photo.get("thumb"), 90000) or photo_url
                     if not photo_url:
                         raise ValueError("사진을 읽지 못했어요")
                 else:
@@ -3030,6 +3413,19 @@ def api_checkin():
                 (uid, t, json.dumps(items), n, memo, json.dumps(memos, ensure_ascii=False),
                  photo_url, thumb_url, posted, ts, ts),
             )
+        # 📺 전광판 중계 — 새로 완료한 도장마다 한 줄 (10개 중 몇 번째인지 포함)
+        added_items = [i for i in items if i not in before]
+        if added_items:
+            prof = profile_of(conn, uid)
+            who = (prof or {}).get("name") or "파트너"
+            base = len(before)
+            for offset, item in enumerate(added_items, start=1):
+                nth = base + offset
+                board_event(
+                    conn, "stamp", uid, who,
+                    "%s님이 %s을(를) 완료하였습니다 · 10개 중 %d번째" % (
+                        who, ITEM_NAMES[item], nth),
+                    item=item, n=nth)
         conn.commit()
 
         # 🔔 새 인증 글을 '처음' 올린 순간이면 다른 팀원 기기로 알림
@@ -3437,6 +3833,8 @@ def api_zones():
             ok=True,
             day=today_str(),
             zones=zone_board(conn, uid),
+            board=board_of(conn),
+            soop_attendance=soop_attendance_of(conn, uid),
             awards=awards_of(conn, uid),
             award_zone=AWARD_ZONE,
         )
@@ -3644,8 +4042,8 @@ def api_zone_photo():
         photo = body.get("photo")
         if not isinstance(photo, dict):
             raise ValueError("사진을 읽지 못했어요")
-        data = clean_image(photo.get("data"), 120000)
-        thumb = clean_image(photo.get("thumb"), 36000) or data
+        data = clean_image(photo.get("data"), 420000)
+        thumb = clean_image(photo.get("thumb"), 90000) or data
         if not data:
             raise ValueError("사진을 읽지 못했어요")
     except ValueError as exc:
@@ -3782,6 +4180,8 @@ def api_shop_buy():
         if not profile_of(conn, uid):
             return fail("먼저 이름을 정해 주세요", 400)
         item = SHOP_MAP[item_id]
+        if item.get("event_only"):
+            return fail("이 아이템은 월간 10코어 1등에게만 지급돼요", 403)
         if not item_fits_gender(item_id, profile_gender(conn, uid)):
             return fail("지금 캐릭터 성별에는 살 수 없는 아이템이에요", 400)
         row = wallet_row(conn, uid)
@@ -4176,10 +4576,13 @@ def api_meeting_review():
             "INSERT INTO meeting_reviews(day, uid, text, created_at, updated_at) "
             "VALUES(?,?,?,?,?)", (today_str(), uid, text, ts, ts)
         )
+        # 미팅 듣고 후기 남기면 +5코인 (하루 한 번)
+        coins = grant_coins(conn, uid, today_str(), "meeting_review", "", 5)
         conn.commit()
         revs = meeting_reviews_of(conn, uid)
         return jsonify(ok=True, today=today_str(), reviews=revs,
-                       id=cur.lastrowid,
+                       id=cur.lastrowid, coins_earned=coins,
+                       wallet=wallet_of(conn, uid),
                        today_count=sum(1 for r in revs if r["today"]))
     finally:
         conn.close()
@@ -4291,6 +4694,47 @@ def api_soop_clear():
         conn.close()
 
 
+@app.post("/api/soop_attendance")
+def api_soop_attendance():
+    """soop미팅 참석 표시 — 오프라인 함께할 사람 / 온라인 참석 (다시 누르면 취소)."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    mode = body.get("mode")
+    if mode not in ("offline", "online", ""):
+        return fail("오프라인/온라인 중 하나로 표시해 주세요")
+    conn = db()
+    try:
+        if not profile_of(conn, uid):
+            return fail("먼저 이름을 정해 주세요", 400)
+        current = conn.execute(
+            "SELECT mode FROM soop_attendance WHERE day=? AND uid=?",
+            (today_str(), uid)).fetchone()
+        if not mode or (current and current["mode"] == mode):
+            conn.execute(
+                "DELETE FROM soop_attendance WHERE day=? AND uid=?",
+                (today_str(), uid))
+        else:
+            conn.execute(
+                "INSERT INTO soop_attendance(day, uid, mode, updated_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(day, uid) DO UPDATE SET mode=excluded.mode, "
+                "updated_at=excluded.updated_at",
+                (today_str(), uid, mode, now_kst().isoformat(timespec="seconds")))
+        conn.commit()
+        return jsonify(ok=True, soop_attendance=soop_attendance_of(conn, uid))
+    finally:
+        conn.close()
+
+
+@app.get("/api/board")
+def api_board():
+    """전광판만 가볍게 다시 읽는다 (실시간 중계 폴링용)."""
+    conn = db(fast=True)
+    try:
+        return jsonify(ok=True, board=board_of(conn))
+    finally:
+        conn.close()
+
+
 # ---------------------------------------------------------------- WEZEST 사진첩
 # 명예의 단상 오른쪽 게시판에 우리가 같이 찍은 사진을 모아 둔다.
 
@@ -4373,8 +4817,8 @@ def api_album_photo():
         if not isinstance(photo, dict):
             return fail("사진을 읽지 못했어요")
         try:
-            data = clean_image(photo.get("data"), 120000)
-            thumb = clean_image(photo.get("thumb"), 40000) or data
+            data = clean_image(photo.get("data"), 420000)
+            thumb = clean_image(photo.get("thumb"), 90000) or data
             title = clean_title(body.get("title")) if "title" in body else ""
         except ValueError as exc:
             return fail(str(exc))

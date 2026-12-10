@@ -3418,6 +3418,149 @@
   }
   .pv-tip b{ display:block; font-size:12px; color:#7A4E12; margin-bottom:3px; }
   .pv-tip span{ font-size:11.5px; line-height:1.55; color:#5A4632; }
+  /* ===== 2026-12 요청 추가 스타일 ===== */
+  .feed-month-head{ margin:14px 2px 2px; font-size:12px; font-weight:800; color:var(--ink-soft); }
+  .board-ticker{
+    position:absolute; left:8px; right:8px; top:8px; z-index:6; overflow:hidden;
+    background:rgba(20,16,12,.82); color:#FFE9A8; border:1px solid rgba(255,214,120,.55);
+    border-radius:999px; padding:5px 0; font-size:11px; font-weight:800; white-space:nowrap;
+    pointer-events:none;
+  }
+  .board-ticker span{ display:inline-block; padding-left:100%; animation:boardScroll 24s linear infinite; }
+  @keyframes boardScroll{ from{ transform:translateX(0); } to{ transform:translateX(-100%); } }
+  .ztimer,.zboard{ border:1px solid var(--line); border-radius:14px; padding:12px; margin:10px 0; background:var(--card); }
+  .zt-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .zt-clock{ font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .zt-clock i{ font-style:normal; font-size:12px; color:var(--ink-soft); margin-left:4px; }
+  .zt-guide,.zt-state{ margin:6px 0 0; font-size:11.5px; line-height:1.5; color:var(--ink-soft); }
+  .zt-barwrap{ height:8px; border-radius:99px; background:rgba(120,90,50,.18); overflow:hidden; margin-top:9px; }
+  .zt-barwrap i{ display:block; height:100%; width:0; border-radius:99px;
+    background:linear-gradient(90deg,#E8A33D,#C0392B); transition:width .4s; }
+  .zt-btns{ display:flex; gap:8px; margin-top:10px; }
+  .zt-btns button{ flex:1; border:1px solid var(--line); border-radius:11px; padding:10px;
+    font-weight:900; font-size:13px; background:var(--paper-2); color:var(--ink); cursor:pointer; }
+  .zt-btns button.go{ background:linear-gradient(180deg,#B5473A,#8E3227); color:#FFF7EA; border-color:transparent; }
+  .board-best{ margin:0 0 8px; font-size:12.5px; font-weight:900; }
+  .board-events{ display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto; }
+  .board-ev{ font-size:12px; line-height:1.45; padding:7px 9px; border-radius:10px;
+    background:rgba(20,16,12,.86); color:#FFE9A8; word-break:break-word; }
+  .board-leaders{ margin-top:10px; display:flex; flex-direction:column; gap:4px; font-size:12px; }
+  .board-leader{ padding:5px 8px; border:1px solid var(--line-soft); border-radius:9px; }
+  .event-notice{ margin:0 0 10px; padding:11px; border-radius:12px; font-weight:900; font-size:13px;
+    line-height:1.55; color:#5A4300; background:linear-gradient(135deg,#FFF3C4,#FFE08A);
+    border:1px solid #E3B93E; }
+  .sp-attend{ border:1px solid var(--line); border-radius:13px; padding:11px; margin:10px 0; }
+  .sp-attend p{ margin:6px 0 0; font-size:12px; line-height:1.5; word-break:break-word; }
+  .sp-attend-btns{ display:flex; gap:8px; margin-top:8px; }
+  .sp-attend-btns button{ flex:1; border:1px solid var(--line); border-radius:11px; padding:10px 6px;
+    font-weight:900; font-size:12px; background:var(--paper-2); color:var(--ink); cursor:pointer; }
+  .sp-attend-btns button.on{ background:linear-gradient(180deg,#B5473A,#8E3227); color:#FFF7EA; border-color:transparent; }
+  .pv-goal{ display:block; font-size:16px; font-weight:900; color:var(--seal); margin:3px 0; }
+  /* 소원 게시판: 아래로 쌓이고 겹치지 않게 */
+  .wish-list{ max-height:52vh; overflow-y:auto; padding-right:2px; }
+  .wish-item{ flex:none; }
+  .wi-text{ word-break:break-word; overflow-wrap:anywhere; }
+  .wi-names{ word-break:break-word; overflow-wrap:anywhere; }
+  /* 웨이브 펌 — 내추럴 롱(길고 차분)과 다르게 짧고 풍성한 컬 */
+  .h-hair_wave{ --hair1:#A9743F; --hair2:#54331A; }
+  .h-hair_wave .hairback{
+    width:118%; height:76%;
+    border-radius:48% 48% 42% 42% / 36% 36% 64% 64%;
+    background:
+      radial-gradient(circle at 12% 52%, rgba(255,255,255,.20) 0 7%, transparent 8%),
+      radial-gradient(circle at 30% 72%, rgba(0,0,0,.22) 0 8%, transparent 9%),
+      radial-gradient(circle at 52% 58%, rgba(255,255,255,.18) 0 7%, transparent 8%),
+      radial-gradient(circle at 72% 74%, rgba(0,0,0,.20) 0 8%, transparent 9%),
+      radial-gradient(circle at 90% 50%, rgba(255,255,255,.20) 0 7%, transparent 8%),
+      linear-gradient(174deg, var(--hair1), var(--hair2) 82%);
+    clip-path:polygon(0 0,100% 0,100% 62%,92% 78%,82% 66%,72% 84%,60% 70%,50% 88%,40% 70%,28% 84%,18% 66%,8% 78%,0 62%);
+  }
+  .h-hair_wave .hairside{
+    height:52%; width:26%;
+    border-radius:46% 30% 52% 48% / 22% 34% 66% 78%;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(255,255,255,.22) 0 16%, transparent 17%),
+      radial-gradient(circle at 50% 58%, rgba(0,0,0,.20) 0 16%, transparent 17%),
+      radial-gradient(circle at 50% 84%, rgba(255,255,255,.16) 0 14%, transparent 15%),
+      linear-gradient(180deg,var(--hair1),var(--hair2));
+  }
+  .h-hair_wave .fringe{
+    height:42%;
+    clip-path:polygon(0 0,100% 0,100% 58%,88% 76%,74% 58%,60% 80%,46% 60%,32% 80%,18% 58%,6% 74%,0 56%);
+  }
+  /* 신규 의상 색/모양 */
+  .o-dress_mint .body{ background:linear-gradient(168deg,#CFF5E4,#6FC7A5 60%,#3E9271); border-radius:46% 46% 32% 32% / 34% 34% 66% 66%; }
+  .o-dress_mint .skirt{ display:block; background:linear-gradient(170deg,#BDEED8,#5FB894 62%,#35805F); }
+  .o-dress_mint .arm{ background:linear-gradient(170deg,#FCE6D1,#EFC7A8); }
+  .o-dress_lavender .body{ background:linear-gradient(168deg,#EFE6FF,#B79CED 60%,#7E5FC0); border-radius:46% 46% 30% 30% / 32% 32% 68% 68%; }
+  .o-dress_lavender .skirt{ display:block; width:104%; background:linear-gradient(170deg,#E2D4FF,#A487E4 62%,#6E4FB2); }
+  .o-dress_lavender .arm{ background:linear-gradient(170deg,#FCE6D1,#EFC7A8); }
+  .o-knit_pink .body{ background:repeating-linear-gradient(0deg,#F9C6D8 0 5px,#F3A9C4 5px 10px); }
+  .o-knit_pink .skirt{ display:block; background:linear-gradient(170deg,#F7DCE8,#E79BBB 62%,#C76A92); }
+  .o-knit_pink .arm{ background:linear-gradient(170deg,#F6B9D0,#E58FB2); }
+  .o-jacket_olive_m .body{ background:linear-gradient(168deg,#8A945F,#5C6638 60%,#3C4423); }
+  .o-jacket_olive_m .arm{ background:linear-gradient(170deg,#7C8754,#4C562C); }
+  .o-jacket_olive_m .leg{ background:linear-gradient(170deg,#4A4E57,#26282E); }
+  .o-shirt_stripe_m .body{ background:repeating-linear-gradient(90deg,#FFFFFF 0 6px,#7FA8D9 6px 11px); }
+  .o-shirt_stripe_m .arm{ background:repeating-linear-gradient(90deg,#FFFFFF 0 5px,#7FA8D9 5px 9px); }
+  .o-shirt_stripe_m .leg{ background:linear-gradient(170deg,#3E4A63,#232C3F); }
+  .o-hoodie_mustard .body{ background:linear-gradient(168deg,#F2C94C,#DEA51F 60%,#B27E0E); }
+  .o-hoodie_mustard .arm{ background:linear-gradient(170deg,#EFC03A,#C48F14); }
+  .o-hoodie_mustard .collar{ display:block; background:rgba(120,80,0,.35); }
+  /* 신규 소품 */
+  .a-acc_diamond_headband .acc{
+    display:block; top:6%; width:92%; height:16%; border-radius:999px;
+    background:
+      radial-gradient(circle at 18% 50%, #FFFFFF 0 7%, transparent 8%),
+      radial-gradient(circle at 38% 38%, #BDEBFF 0 8%, transparent 9%),
+      radial-gradient(circle at 50% 30%, #FFFFFF 0 10%, transparent 11%),
+      radial-gradient(circle at 62% 38%, #BDEBFF 0 8%, transparent 9%),
+      radial-gradient(circle at 82% 50%, #FFFFFF 0 7%, transparent 8%),
+      linear-gradient(180deg,#FFE9A8,#D9A62C);
+    box-shadow:0 0 10px rgba(255,220,120,.95), inset 0 -2px 3px rgba(120,80,0,.45);
+  }
+  .a-acc_pearl_pin .acc{ display:block; top:16%; width:52%; height:12%;
+    background:radial-gradient(circle at 15% 50%,#FFF 0 12%,transparent 13%),
+      radial-gradient(circle at 38% 40%,#FFF6E8 0 13%,transparent 14%),
+      radial-gradient(circle at 62% 40%,#FFF 0 13%,transparent 14%),
+      radial-gradient(circle at 85% 50%,#FFF6E8 0 12%,transparent 13%); }
+  .a-acc_star_earring .acc{ display:block; top:52%; width:96%; height:20%;
+    background:radial-gradient(circle at 6% 50%,#FFD94D 0 6%,transparent 7%),
+      radial-gradient(circle at 94% 50%,#FFD94D 0 6%,transparent 7%); }
+  .a-acc_cap_red .acc{ display:block; top:-6%; width:86%; height:28%;
+    background:linear-gradient(180deg,#E85454,#B52B2B);
+    border-radius:52% 52% 18% 18% / 82% 82% 18% 18%; }
+  .a-acc_bucket_denim .acc{ display:block; top:-8%; width:98%; height:30%;
+    background:linear-gradient(180deg,#6E93C4,#3E6396);
+    border-radius:44% 44% 26% 26% / 70% 70% 30% 30%; }
+  .b-bag_mint_cross .bag{ background:linear-gradient(170deg,#BDEED8,#4FAE86); }
+  .s-shoes_red_run .leg::after{ background:linear-gradient(178deg,#F26D6D,#B52B2B); }
+  /* 1인칭 이동 패드 */
+  .fp-pad{ position:absolute; right:10px; bottom:74px; z-index:9; display:grid;
+    grid-template-columns:44px 44px 44px; gap:5px; }
+  .fp-pad button{ height:44px; border-radius:13px; border:1px solid rgba(255,255,255,.65);
+    background:rgba(30,24,18,.72); color:#FFF7EA; font-size:17px; font-weight:900; cursor:pointer; }
+  .fp-pad .fp-exit{ grid-column:1 / -1; height:36px; font-size:12px; }
+  .fp-pad[hidden]{ display:none; }
+  .fp-pad .fp-blank{ visibility:hidden; }
+  .fp-pad button:active{ background:rgba(120,84,40,.88); }
+  .roomstage.fp{ position:fixed; inset:0; z-index:60; border-radius:0; aspect-ratio:auto; }
+  .roomstage.fp .lounge-hud,.roomstage.fp .shot-btn,.roomstage.fp .cam-tools,
+  .roomstage.fp .room-hint,.roomstage.fp .wx-chip{ display:none; }
+  .b-bag_mint_cross .bag{ display:block; right:-4%; top:63%; width:23%; height:16%;
+    border-radius:5px 5px 7px 7px; }
+  .b-bag_mint_cross .bagstrap{ display:block; left:30%; top:40%; width:5%; height:34%;
+    background:linear-gradient(90deg,#35805F,#5FB894); transform:rotate(38deg); }
+  .hn-hand_book .hand{ display:block; }
+  .hn-hand_book .h1{ display:block; left:22%; top:8%; width:56%; height:44%;
+    background:linear-gradient(90deg,#FFFDF4 0 48%,#E8DCC2 50%,#FFFDF4 52% 100%);
+    border:2px solid #B5473A; border-radius:3px 6px 6px 3px; }
+  .hn-hand_headphone .hand{ display:block; }
+  .hn-hand_headphone .h1{ display:block; left:24%; top:2%; width:52%; height:42%;
+    border:5px solid #333A45; border-bottom:0; border-radius:50% 50% 0 0; }
+  .hn-hand_headphone .h2{ display:block; left:16%; top:34%; width:68%; height:22%;
+    background:radial-gradient(circle at 12% 50%,#4A5568 0 16%,transparent 17%),
+      radial-gradient(circle at 88% 50%,#4A5568 0 16%,transparent 17%); }
 </style>
 </head>
 <body>
@@ -3536,6 +3679,8 @@
         <div id="chars"></div>
       </div>
 
+      <div class="board-ticker" id="boardTicker" hidden><span id="boardTickerText"></span></div>
+
       <div class="live-chip" id="liveChip" aria-live="polite">
         <i class="live-dot"></i><b id="liveCount">지금 1명 접속 중</b>
       </div>
@@ -3556,7 +3701,7 @@
       <div class="ride-hud" id="rideHud" hidden>
         <div class="rh-top">
           <span class="rh-em">🚴</span><b>25센트 라이드</b>
-          <span class="rh-time"><span id="rideTime">00:00</span><i id="rideGoal">/ 20:00</i></span>
+          <span class="rh-time"><span id="rideTime">00:00</span><i id="rideGoal">/ 30:00</i></span>
           <button class="rh-x" id="rideLeave" type="button" aria-label="일어나기">✕</button>
         </div>
         <div class="ride-bar"><i id="rideBar"></i></div>
@@ -3591,6 +3736,16 @@
         </div>
       </div>
 
+      <div class="fp-pad" id="fpPad" hidden aria-label="1인칭 이동 버튼">
+        <button type="button" class="fp-blank" tabindex="-1" aria-hidden="true"></button>
+        <button type="button" data-fp="up" aria-label="앞으로 이동">▲</button>
+        <button type="button" class="fp-blank" tabindex="-1" aria-hidden="true"></button>
+        <button type="button" data-fp="left" aria-label="왼쪽으로 이동">◀</button>
+        <button type="button" data-fp="down" aria-label="뒤로 이동">▼</button>
+        <button type="button" data-fp="right" aria-label="오른쪽으로 이동">▶</button>
+        <button type="button" class="fp-exit" id="fpExit">1인칭 나가기</button>
+      </div>
+
       <div class="lounge-hud">
         <div class="lh-l">
           <span class="lh-eyebrow">WEZEST 10 CORE LOUNGE</span>
@@ -3613,6 +3768,7 @@
     </button>
 
     <div class="lounge-actions">
+      <button id="fpBtn" type="button">🚶 라운지 확장 · 1인칭</button>
       <button id="bubbleBtn" type="button">💬 한 마디</button>
       <button id="shopBtn" type="button">🛍️ 옷장</button>
       <button id="meFindBtn" type="button">📍 내 캐릭터</button>
@@ -3664,13 +3820,13 @@
     </div>
 
     <div class="photo-row">
-      <button class="photo-btn" id="photoBtn" type="button">📷 사진 추가 <small>선택</small></button>
+      <button class="photo-btn" id="photoBtn" type="button">🖼️ 갤러리 사진·카메라 <small>선택</small></button>
       <div class="photo-prev" id="photoPrev" hidden>
         <img id="photoImg" alt="인증 사진 미리보기">
         <button id="photoDel" type="button" aria-label="사진 지우기">✕</button>
       </div>
     </div>
-    <input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fileInput" accept="image/*" hidden>
 
     <div class="sheet-actions">
       <button class="ghost" id="ckCancel" type="button">닫기</button>
@@ -3808,7 +3964,8 @@
 
     <div class="pv-tip">
       <b>💡 이번 달 목표</b>
-      <span>도장 10개를 채우면 PV도 같이 올라가요. 오늘 도장이 몇 개 남았는지 확인해 보세요.</span>
+      <span class="pv-goal" id="pvGoalText">opv없애기</span>
+      <span>목표가 번갈아 떠요. 도장 10개를 채우면 PV도 같이 올라가요.</span>
     </div>
 
     <div class="sheet-actions">
@@ -3881,6 +4038,16 @@
         </ol>
       </div>
 
+      <div class="sp-attend" id="soopAttend">
+        <b>🙋 오늘 참석 표시</b>
+        <div class="sp-attend-btns">
+          <button id="soopOfflineBtn" type="button">오프라인으로 함께할사람</button>
+          <button id="soopOnlineBtn" type="button">온라인으로 참석하기</button>
+        </div>
+        <p>오프라인: <span id="soopOfflineList">아직 없어요</span></p>
+        <p>온라인: <span id="soopOnlineList">아직 없어요</span></p>
+      </div>
+
       <div class="sp-rev">
         <div class="sp-rev-head"><b>📝 오늘의 미팅 후기</b><span id="soopRevCount"></span></div>
         <p class="sp-rev-desc">오늘 미팅 듣고 온 소감을 한 줄로 남겨 주세요. 내가 쓴 후기만 고치고 지울 수 있어요.</p>
@@ -3896,13 +4063,13 @@
     <div class="album" id="zoneAlbum" hidden>
       <div class="al-top"><span id="albumCount"></span></div>
       <p class="al-desc">우리가 같이 찍은 사진을 올려 두면 라운지 게시판과 여기에서 함께 볼 수 있어요.</p>
+      <div class="al-grid" id="albumGrid"></div>
       <div class="al-form">
         <input id="albumTitle" type="text" maxlength="40" placeholder="사진 한 줄 (예: 12월 팀 모임 날)" autocomplete="off">
         <button id="albumPick" type="button">🖼️ 갤러리에서 고르기</button>
       </div>
       <button class="al-save" id="albumSave" type="button" hidden>✏️ 제목 저장</button>
       <input type="file" id="albumFile" accept="image/*" hidden>
-      <div class="al-grid" id="albumGrid"></div>
     </div>
 
     <div class="wish" id="zoneWish" hidden>
@@ -3932,6 +4099,25 @@
       </div>
       <input id="gutMemo" type="text" maxlength="40" placeholder="한 줄 메모 (예: 3일째 것모닝 완료!)" autocomplete="off">
       <button class="gut-send" id="gutSend" type="button">것모닝 인증 올리기</button>
+    </div>
+
+    <div class="ztimer" id="zoneTimer" hidden>
+      <div class="zt-top"><b id="ztTitle">타이머</b>
+        <span class="zt-clock"><span id="ztTime">00:00</span><i id="ztGoal">/ 10:00</i></span></div>
+      <p class="zt-guide" id="ztGuide"></p>
+      <div class="zt-barwrap"><i id="ztBar"></i></div>
+      <p class="zt-state" id="ztState"></p>
+      <div class="zt-btns">
+        <button id="ztToggle" type="button" class="go">▶ 시작</button>
+        <button id="ztReset" type="button">초기화</button>
+      </div>
+    </div>
+
+    <div class="zboard" id="zoneBoard" hidden>
+      <p class="event-notice" id="eventNotice" hidden></p>
+      <p class="board-best" id="boardTodayBest"></p>
+      <div class="board-events" id="boardEvents"></div>
+      <div class="board-leaders" id="boardLeaders"></div>
     </div>
 
     <div class="zsec"><b>함께할 시간</b><span id="zoneWho"></span></div>
@@ -4091,8 +4277,8 @@
   </div>
 </div>
 
-<input type="file" id="zoneFile" accept="image/*" capture="environment" hidden>
-<input type="file" id="gutFile" accept="image/*" capture="environment" hidden>
+<input type="file" id="zoneFile" accept="image/*" hidden>
+<input type="file" id="gutFile" accept="image/*" hidden>
 
 <div class="lightbox" id="lightbox" hidden><img id="lightImg" alt="인증 사진"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -4104,10 +4290,10 @@
   var ITEMS = [
     { e:"💪", n:"체력단련",   s:"오늘의 운동", short:"체력",
       ph:"예: 스쿼트 30분", quick:["스쿼트 30분","홈트 20분","산책 1시간"] },
-    { e:"📖", n:"책 읽기",    s:"30분 독서", short:"독서",
+    { e:"📖", n:"책 읽기",    s:"10분 독서", short:"독서",
       ph:"예: 『원씽』 40쪽 읽음", quick:["30쪽 읽음","한 챕터 완독","20분 낭독"] },
-    { e:"🎧", n:"강의 듣기",  s:"강의·음원", short:"강의",
-      ph:"예: 김미경 강의 2강 / 어떤 음원을 들었는지", quick:["김미경 강의","성공 음원 30분","팟캐스트 1편"] },
+    { e:"🎧", n:"음원듣기",  s:"음원 20분", short:"음원",
+      ph:"예: 성공 음원 20분 / 어떤 음원을 들었는지", quick:["성공 음원 20분","팟캐스트 1편","리더 음원"] },
     { e:"🏠", n:"미팅 참석",  s:"팀 모임", short:"미팅",
       ph:"예: 홈미팅 / 어떤 미팅에 참석했는지", quick:["홈미팅","신규 미팅","팀 미팅"] },
     { e:"🧴", n:"제품 애용",  s:"100% 사용", short:"제품",
@@ -4116,8 +4302,8 @@
       ph:"예: OO님 안부 연락", quick:["안부 연락 3명","제품 후기 확인","재구매 안내"] },
     { e:"💬", n:"사업 설명",  s:"플랜 나누기", short:"설명",
       ph:"예: OO님께 플랜 설명", quick:["플랜 설명 1명","오프너 연습","자료 발송"] },
-    { e:"🤝", n:"파트너 상담", s:"스폰서·파트너", short:"상담",
-      ph:"예: 스폰서 미팅 / 파트너 상담", quick:["스폰서 미팅","파트너 상담","신규 파트너 면담"] },
+    { e:"🤝", n:"상담", s:"스폰서·파트너", short:"상담",
+      ph:"예: 스폰서 미팅 / 상담", quick:["스폰서 미팅","상담","신규 파트너 면담"] },
     { e:"💛", n:"신뢰 쌓기",  s:"진심 소통", short:"신뢰",
       ph:"예: OO님 고민 들어주기", quick:["안부 전화","고민 들어주기","칭찬 한마디"] },
     { e:"📱", n:"온라인 소통", s:"SNS·릴스 · 암웨이 사이트 들어가보기", short:"온라인",
@@ -4653,7 +4839,7 @@
     who.appendChild(el("div", "fi-time", fmtTime(f.updated_at)));
     head.appendChild(who);
     head.appendChild(el("span", "fi-score", (f.n || 0) + " / 10"));
-    if (S.mine && f.key === S.mine.key){
+    if (S.mine && f.key === S.mine.key && !f.archive){
       var acts = el("div", "act-row");
       var ed = el("button", "act-btn", "✏️");
       ed.type = "button";
@@ -4695,7 +4881,7 @@
       var img = document.createElement("img");
       img.loading = "lazy";
       img.alt = (f.name || "파트너") + " 인증 사진";
-      img.src = "api/photo?u=" + encodeURIComponent(f.key) + "&d=" + encodeURIComponent(S.day)
+      img.src = "api/photo?u=" + encodeURIComponent(f.key) + "&d=" + encodeURIComponent(f.day || S.day)
         + "&v=" + encodeURIComponent(f.updated_at || "") + "&t=1";
       img.addEventListener("error", function(){ pw.hidden = true; });
       img.addEventListener("click", function(){ openPhoto(f); });
@@ -4703,6 +4889,7 @@
       card.appendChild(pw);
     }
 
+    if (f.archive) return card;
     var row = el("div", "fi-react");
     REACTIONS.forEach(function(emoji){
       var mine = !!(S.mine && S.mine.reactions && S.mine.reactions[f.key] === emoji);
@@ -4725,13 +4912,26 @@
     var list = $("feedList");
     list.textContent = "";
     var feed = (S.data && S.data.feed) || [];
+    var month = ((S.data && S.data.feed_month) || []).filter(function(f){
+      return f.day && f.day !== S.day;
+    });
     $("feedCount").textContent = feed.length ? feed.length + "명 인증" : "";
 
-    if (!feed.length){
+    if (!feed.length && !month.length){
       list.appendChild(emptyBox("아직 오늘 인증한 파트너가 없어요", "첫 번째 도장을 찍고 인증을 올려 보세요."));
       return;
     }
     feed.forEach(function(f){ list.appendChild(feedCard(f)); });
+    if (month.length){
+      var head = el("div", "feed-month-head", "🗓 이번 달 쌓인 인증 (" + month.length + "개) · 달이 바뀌면 리셋돼요");
+      list.appendChild(head);
+      month.forEach(function(f){
+        var copy = {};
+        for (var k in f) copy[k] = f[k];
+        copy.archive = true;
+        list.appendChild(feedCard(copy));
+      });
+    }
   }
 
   function renderRank(){
@@ -4985,10 +5185,10 @@
   /* ============================================ 3D 라운지 · A STATION 스타일 */
   var VIEW = { w: 1000, h: 900 };
   /* 넓은 마을 맵 — 동쪽에 소원 트리 홀이 생겨 40 x 36 마을이 되었다 */
-  var ROOM = { w: 44.0, d: 38.0, wh: 5.6 };
+  var ROOM = { w: 54.0, d: 38.0, wh: 5.6 };
   var VISIBLE_W = 15.0;      /* 기본 줌에서 화면 폭에 들어오는 센터 폭(월드 단위) */
 
-  var HOME = { yaw: -0.03, pitch: 0.55, zoom: 0.52, fx: 19.8, fy: 1.75, fz: 26.4 };
+  var HOME = { yaw: -0.03, pitch: 0.55, zoom: 0.44, fx: 24.0, fy: 1.75, fz: 26.4 };
   var CAM = {
     yaw: HOME.yaw, pitch: HOME.pitch, zoom: HOME.zoom,
     fx: HOME.fx, fy: HOME.fy, fz: HOME.fz, dist: 30,
@@ -4998,6 +5198,7 @@
   var CAMT = { yaw: HOME.yaw, pitch: HOME.pitch, zoom: HOME.zoom, fx: HOME.fx, fy: HOME.fy, fz: HOME.fz };
   var VEL = { yaw: 0, pitch: 0 };
   var DRAG = { on: false };
+  var FP = { on: false, keys: {}, saved: null };
   var camv = { F: 1600, cx: 500, cy: 450, base: 1, zoomLo: 0.34,
                pos: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] };
 
@@ -5018,7 +5219,14 @@
     derma: [5.40, 6.20],
     /* 퀸쿡존 — 남쪽 중앙에서 오른쪽(동쪽 벽 쪽) 넓은 바닥으로 이동 */
     queen: [11.05, -11.75],
-    sofa:  [4.00, 4.00]
+    sofa:  [4.00, 4.00],
+    /* 오른쪽 넓은 공간으로 재배치 */
+    soop: [8.00, 0.00],
+    soop1: [8.00, 0.00], soop2: [8.00, 0.00], soop3: [8.00, 0.00],
+    soop4: [8.00, 0.00], soop5: [8.00, 0.00],
+    pv: [10.00, 2.00],
+    wish_tree: [28.00, 0.00],
+    wish_board: [28.00, 0.00]
   };
   function zoff(id){ return ZOFF[id] || [0, 0]; }
 
@@ -5047,6 +5255,11 @@
     { id: "soop",  box: [29.90, 38.00, 0.00, 2.80, 7.30, 11.70] },
     /* 📊 내 사업현황 PV — 오른쪽(동쪽) 키오스크 */
     { id: "pv",    box: [28.40, 32.80, 0.00, 3.15, 16.40, 18.50] },
+    { id: "book", box: [34.00, 40.00, 0.00, 3.00, 22.80, 28.20] },
+    { id: "audio", box: [41.30, 47.70, 0.00, 3.00, 20.80, 26.20] },
+    { id: "reflexer", box: [34.00, 40.00, 0.00, 3.00, 29.80, 35.20] },
+    { id: "event", box: [45.00, 51.20, 0.00, 3.40, 13.30, 19.20] },
+    { id: "board", box: [14.30, 20.70, 0.00, 3.60, 27.30, 33.10] },
     /* 명예의 단상 오른쪽 벽 액자 자리 (사진을 받으면 여기에) */
     { id: "photo2", box: [22.85, 25.15, 1.20, 4.50, 0.00, 0.55] },
     /* 빈 벽에 건 2027 삿포로 액자 — 누르면 큰 포스터 */
@@ -5092,6 +5305,24 @@
       "아이 물병 채울 때도 부담 없는 정수 물이에요."
     ] }
   };
+  PRODUCT_LINES.air.lines.push(
+    "엣모스피어 스카이는 넓은 거실 공기를 한 번에 돌려요.",
+    "요리 후 냄새가 남을 때 터보로 잠깐 돌려 보세요.",
+    "꽃가루 철에는 창문을 닫고 청정기를 먼저 켜요.",
+    "필터 교체 알림이 뜨면 미루지 말고 바로 갈아요.",
+    "소비자 집에 둘 때는 벽에서 살짝 띄워 두면 더 잘 돌아요.");
+  PRODUCT_LINES.humid.lines.push(
+    "옵티미스트는 초음파가 아니라 기화식이라 하얀 가루 걱정이 적어요.",
+    "습도가 오르면 목이 덜 마르고 피부도 덜 당겨요.",
+    "필터는 주기적으로 씻어 말려 주면 오래 써요.",
+    "겨울철 정전기가 줄면 생활이 훨씬 편해져요.",
+    "물통에 이스프링 물을 채우면 더 안심이에요.");
+  PRODUCT_LINES.water.lines.push(
+    "이스프링은 미네랄은 남기고 불순물을 걸러 줘요.",
+    "커피·차 맛이 달라지는 걸 바로 느낄 수 있어요.",
+    "것모닝 물 한 잔은 이스프링 물로 시작해 보세요.",
+    "필터 수명이 다 되면 표시등이 알려 줘요.",
+    "빅제품 중 매일 가장 자주 쓰는 제품이에요.");
   var prodLast = { air: -1, humid: -1, water: -1 }, prodTimer = null;
 
   function showProduct(id){
@@ -5173,6 +5404,21 @@
     sofa6: { name: "소파 6번", line: "중앙 소파 · 오른쪽 팔걸이 체어", emoji: "🛋️", zone: "sofa",
              x: 16.55, z: 13.55, wy: 0.52, anim: "sit",
              cam: { x: 14.80, z: 12.90, zoom: 1.66, pitch: 0.46 } },
+    book: { name: "책읽기존", line: "책읽기존 · 타이머 10분 독서", emoji: "📖", zone: "book",
+             x: 37.00, z: 26.80, wy: 0.52, anim: "sit",
+             cam: { x: 37.00, z: 26.80, zoom: 1.55, pitch: 0.42 } },
+    audio: { name: "음원듣기존", line: "음원듣기존 · 타이머 20분 청취", emoji: "🎧", zone: "audio",
+             x: 44.50, z: 24.60, wy: 0.52, anim: "sit",
+             cam: { x: 44.50, z: 24.60, zoom: 1.55, pitch: 0.42 } },
+    reflexer: { name: "리플렉서 발마사지존", line: "발마사지존 · 타이머 10분 케어", emoji: "🦶", zone: "reflexer",
+             x: 37.00, z: 33.40, wy: 0.52, anim: "sit",
+             cam: { x: 37.00, z: 33.40, zoom: 1.55, pitch: 0.42 } },
+    event: { name: "이벤트존", line: "이벤트존 · 다이아몬드 머리띠 공지", emoji: "💎", zone: "event",
+             x: 48.10, z: 17.80, wy: 0, anim: "idle",
+             cam: { x: 48.10, z: 17.80, zoom: 1.50, pitch: 0.42 } },
+    board: { name: "전광판", line: "전광판 · 실시간 10코어 중계", emoji: "📺", zone: "board",
+             x: 17.50, z: 33.60, wy: 0, anim: "idle",
+             cam: { x: 17.50, z: 33.60, zoom: 1.45, pitch: 0.40 } },
     /* 💻 SOOP 미팅존 — 책상 앞 의자 5석 (누구나 앉아서 미팅에 들어가요) */
     soop1: { name: "SOOP 1번 의자", line: "SOOP 미팅존 · 왼쪽 끝", emoji: "💻", zone: "soop",
              x: 31.25, z: 10.38, wy: 0.52, anim: "sit",
@@ -5193,7 +5439,7 @@
   var SOFA_SEATS = ["sofa1", "sofa2", "sofa3", "sofa4", "sofa5", "sofa6"];
   var RIDE_SEATS = ["ride1", "ride2", "ride3"];
   var SOOP_SEATS = ["soop1", "soop2", "soop3", "soop4", "soop5"];
-  var SEAT_ORDER = ["wish_tree", "derma", "shelf", "cafe", "promo", "queen", "award"];
+  var SEAT_ORDER = ["wish_tree", "book", "audio", "reflexer", "event", "board", "derma", "shelf", "cafe", "promo", "queen", "award"];
   /* 라이드 자전거 자리인지 (옛 이름 ride 포함) */
   function isRideSeat(id){ return id === "ride" || id === "ride1" || id === "ride2" || id === "ride3"; }
   /* 옛 이름 ride 는 가운데 자전거(ride2)로 본다 */
@@ -5233,7 +5479,15 @@
     { id: "cafe",  name: "것모닝 카페", emoji: "🌅", sub: "것모닝 인증 · 커피 한 잔" },
     { id: "promo", name: "프로모션 게시판", emoji: "📋", sub: "이번 달 암웨이 프로모션을 같이 보는 존" },
     { id: "queen", name: "퀸쿡존", emoji: "🍳", sub: "암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요" },
-    { id: "sofa",  name: "중앙 소파", emoji: "🛋️", sub: "중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리" }
+    { id: "sofa",  name: "중앙 소파", emoji: "🛋️", sub: "중앙 러그 위 · 여럿이 옹기종기 모여 앉는 자리" },
+    { id: "pv", name: "내 사업현황 PV", emoji: "📊", sub: "이번 달 PV·후원 실적 확인" },
+    { id: "soop", name: "SOOP 미팅존", emoji: "💻", sub: "월·목 10:30~12:00 · 19:30~21:00 온라인 미팅" },
+    { id: "album", name: "WEZEST 사진첩", emoji: "📸", sub: "우리가 같이 찍은 사진 모음" },
+    { id: "book", name: "책읽기존", emoji: "📖", sub: "타이머 10분 이상 읽고 멈추면 자동 체크" },
+    { id: "audio", name: "음원듣기존", emoji: "🎧", sub: "타이머 20분 이상 들으면 자동 체크" },
+    { id: "reflexer", name: "리플렉서 발마사지존", emoji: "🦶", sub: "타이머 10분 이상이면 제품 애용 자동 체크" },
+    { id: "event", name: "이벤트존", emoji: "💎", sub: "이번달 10코어 1등 한정판 다이아몬드 머리띠" },
+    { id: "board", name: "전광판", emoji: "📺", sub: "실시간 리더들의 10코어 현황 중계" }
   ];
   var ZONE_PRESET = {
     wish_tree: [["오늘 밤 9시", "소원 달고 같이 기도 🙏"], ["내일 아침 7시", "삿포로 소원 빌기 🎄"], ["주말 오후 3시", "우리 팀 소원 모으기"]],
@@ -5243,12 +5497,19 @@
     cafe: [["내일 아침 7시", "것모닝 같이 🌅"], ["내일 아침 8시", "유산균 루틴 인증"], ["주말 오전 9시", "것모닝 수다 ☕"]],
     promo: [["오늘 밤 9시", "12월 프로모션 같이 보기"], ["내일 오전 10시", "CORE 오픈 준비"], ["주말 오후 2시", "에키네시아 안내 연습"]],
     queen: [["오늘 밤 7시", "저수분 수육 같이 🍳"], ["내일 저녁 6시", "노오븐 케이크"], ["주말 오전 11시", "퀸 레시피 한 그릇"]],
-    sofa: [["지금 소파에서", "옹기종기 수다 🛋️"], ["오늘 밤 9시", "10코어 마무리 얘기"], ["주말 오후 3시", "팀 수다방"]]
+    sofa: [["지금 소파에서", "옹기종기 수다 🛋️"], ["오늘 밤 9시", "10코어 마무리 얘기"], ["주말 오후 3시", "팀 수다방"]],
+    book: [["지금 10분", "같이 책 읽기 📖"], ["오늘 밤 10시", "한 챕터 읽기"], ["내일 아침 7시", "모닝 독서"]],
+    audio: [["지금 20분", "음원 같이 듣기 🎧"], ["오늘 밤 9시", "성공 음원 듣기"], ["내일 아침 8시", "출근길 음원"]],
+    reflexer: [["지금 10분", "발마사지 같이 🦶"], ["오늘 밤 10시", "리플렉서 케어"], ["주말 오후 3시", "발 피로 풀기"]],
+    event: [["이번 달", "다이아몬드 머리띠 도전 💎"]],
+    board: [["지금", "전광판 같이 보기 📺"]]
   };
   var OUTFITS = ["tee_basic", "shirt_white", "hoodie_coral", "sweat_sport", "jersey_sport",
                  "blazer_navy", "dress_aline", "suit_dandy", "dress_flower", "suit_gold",
                  "tee_gutmorning", "tee_ride25", "apron_queen", "tee_wezest",
-                 "polo_navy", "jacket_denim", "knit_gray", "cardigan_charcoal", "turtleneck_black"];
+                 "polo_navy", "jacket_denim", "knit_gray", "cardigan_charcoal", "turtleneck_black",
+                 "dress_mint", "dress_lavender", "knit_pink", "jacket_olive_m",
+                 "shirt_stripe_m", "hoodie_mustard"];
   var HAIRS = ["hair_bob", "hair_m_short", "hair_dandy", "hair_short", "hair_long", "hair_sidepart",
                "hair_pony", "hair_wolf", "hair_bun", "hair_twintail", "hair_wave",
                "hair_m_twoblock", "hair_m_regent", "hair_m_guys", "hair_m_slick",
@@ -5258,9 +5519,9 @@
   var BAGS = ["bag_none", "bag_eco", "bag_backpack", "bag_cross", "bag_tote", "bag_chain",
               "bag_messenger", "bag_sling", "bag_brief",
               "bag_camel_tote", "bag_navy_backpack", "bag_olive_cross", "bag_silver_laptop",
-              "bag_burgundy_sling", "bag_tote_black"];
+                            "bag_burgundy_sling", "bag_tote_black", "bag_mint_cross"];
   var SHOES = ["shoes_basic", "shoes_sneaker", "shoes_run", "shoes_loafer", "shoes_boots", "shoes_gold",
-               "shoes_navy", "shoes_chelsea"];
+                               "shoes_navy", "shoes_chelsea", "shoes_red_run"];
   var DEFAULT_HAIR = "hair_bob";
   var MALE_HAIR = "hair_m_short";
   var ACCS = ["acc_none", "ribbon_red", "glasses_sun", "band_sport", "beret_cream", "wings_angel",
@@ -5268,10 +5529,13 @@
               "glasses_gold", "glasses_silver", "sun_brown", "cap_olive", "beanie_navy",
               "headset_silver", "scarf_white", "scarf_black", "tiepin_gold",
               /* 크리스마스 계절 이벤트 */
-              "santa_hat", "tree_hat", "rudolph_band"];
+                            "santa_hat", "tree_hat", "rudolph_band",
+               "acc_pearl_pin", "acc_star_earring", "acc_cap_red", "acc_bucket_denim",
+               "acc_diamond_headband"];
   /* 손에 드는 소품 — 옷장 '손 소품' 탭 */
   var HANDS = ["hand_none", "hand_pencil", "hand_derma", "hand_heart", "hand_star", "hand_shaker",
-               "hand_ladle", "hand_bal_amway", "hand_bal_gut", "hand_bal_ride", "hand_bal_wezest"];
+                              "hand_ladle", "hand_bal_amway", "hand_bal_gut", "hand_bal_ride", "hand_bal_wezest",
+               "hand_book", "hand_headphone"];
 
   /* ---------------------------------------------------------- 카메라 */
   /* 2027 삿포로 포스터 — 화면 밖으로 나가면 안 되니 페이지 안에 그림으로 넣어 둔다.
@@ -6542,9 +6806,8 @@
     /* ---------------------------------------- 💻 SOOP 미팅존 (25센트 라이드 오른쪽) */
     /* 애플 맥북 여러 대를 올린 긴 책상 + 의자.  구역을 누르면 온라인 미팅 시간표와 링크가 열린다. */
     (function soopZone(){
-      /* 2026-12-10: 라이드 존의 위치 보정값(+6, +1.1)을 물려받아 방 오른쪽 밖으로
-         밀려 있던 것을 바로잡고, 책상·의자를 앞쪽(카메라 쪽)으로 당겼습니다. */
-      backHome();
+      /* 오른쪽 넓은 공간으로 이동 (ZOFF soop +8) */
+      atZone("soop");
       var SX0 = 30.6, SX1 = 37.3, SZ0 = 8.00, SZ1 = 9.40;
       /* 바닥 러그 */
       put(L.rug, [[SX0 - 0.35, 0.028, SZ0 - 0.35], [SX1 + 0.35, 0.028, SZ0 - 0.35],
@@ -7289,7 +7552,7 @@
        오너먼트와 소원 카드가 늘고, 금빛 전구가 반짝인다. */
     backHome();
     (function wishTree(){
-      var cx = 17.50, cz = 30.20;
+      var cx = 45.50, cz = 30.20;
       var tq = proj([cx, 2.60, cz]);
       TREE.on = tq[2] > 1 && tq[0] > -120 && tq[0] < VIEW.w + 120 && tq[1] > -60 && tq[1] < VIEW.h + 120;
       var wishN = Math.max(0, Number(S.wishCount) || 0);
@@ -7498,7 +7761,7 @@
     /* ---------------------------------------- 📝 소원 보드 (트리 오른쪽) */
     /* 최신 소원 네 줄을 크게 적어 두고, 누르면 소원 트리 시트가 열린다. */
     (function wishBoard(){
-      var B = { x0: 21.05, x1: 24.05, z: 30.55, y0: 0.55, y1: 2.62 };
+      var B = { x0: 49.05, x1: 52.05, z: 30.55, y0: 0.55, y1: 2.62 };
       var zf = B.z + 0.05;
       box(B.x0 + 0.12, B.x0 + 0.24, B.z - 0.03, B.z + 0.12, 0, B.y0, "#C9AC82", "#B79B72", "#9E845D");
       box(B.x1 - 0.24, B.x1 - 0.12, B.z - 0.03, B.z + 0.12, 0, B.y0, "#C9AC82", "#B79B72", "#9E845D");
@@ -7566,7 +7829,8 @@
       { size: 0.46, color: "#22456E", panel: "#F4F9FF", cfront: "#EAF2FD", ctop: "#D8E5F8" });
 
     /* ---------------------------------------- 📊 내 사업현황 PV (오른쪽 · 동쪽) */
-    /* 라운지 오른쪽 빈 바닥에 세운 키오스크 — 누르면 LOS MAP 시트가 열린다. */
+    /* 오른쪽 넓은 공간으로 이동 (ZOFF pv +10,+2) — 누르면 LOS MAP 시트가 열린다. */
+    atZone("pv");
     (function pvZone(){
       var PX = 30.60, PZ = 17.40;
       var x0 = PX - 1.30, x1 = PX + 1.30;
@@ -7604,6 +7868,93 @@
       shadow(PX, PZ + 0.2, 2.1, 0.9, 0.18);
     })();
 
+
+    /* ============================================================ 신설 존 + 전광판 */
+    backHome();
+    (function newZones(){
+      function rug(x0,x1,z0,z1,c){ put(L.rug, [[x0,0.026,z0],[x1,0.026,z0],[x1,0.026,z1],[x0,0.026,z1]], c, 1, -0.2); }
+      function chair(cx,cz,c){
+        cyl(cx,cz,0.34,0.42,0.54,c,shade(c,0.86),14);
+        box(cx-0.34,cx+0.34,cz+0.24,cz+0.36,0.54,1.05,shade(c,1.04),c,shade(c,0.82));
+        cyl(cx,cz,0.07,0,0.42,"#B49C78","#9E845D",8);
+      }
+      /* 📖 책읽기존 */
+      rug(34.0,40.0,22.9,28.1,"#EFE3D2");
+      box(34.45,39.55,23.05,23.45,0,2.55,"#E7D2AE","#D9BE94","#B99B6C");
+      for (var sh=0; sh<3; sh++){
+        var sy2=0.45+sh*0.68;
+        box(34.65,39.35,23.42,23.62,sy2,sy2+0.07,"#FBF3E2","#EFE0C4","#D6BE96");
+        for (var bk=0; bk<12; bk++){
+          smallBox(34.85+bk*0.37,23.46,sy2+0.07,0.24,0.13,0.42+((bk+sh)%3)*0.07,
+            ["#B5473A","#3E6396","#5F8F5A","#D9A441","#7A5C9E","#C97B5A"][(bk+sh*2)%6]);
+        }
+      }
+      chair(35.8,26.6,"#C9D9C4"); chair(38.2,26.6,"#E8CFC0");
+      cyl(37.0,26.2,0.42,0.62,0.70,"#FFFBF0","#E7DCC6",16);
+      smallBox(36.82,26.05,0.70,0.36,0.28,0.07,"#B5473A");
+      zonePlate(35.15,38.85,2.62,3.30,23.35,"책읽기존",
+        { size:0.42, color:"#6B3A24", panel:"#FFF6E8", cfront:"#FFF1DE" });
+      shadow(37.0,25.6,2.6,1.5,0.16);
+
+      /* 🎧 음원듣기존 */
+      rug(41.4,47.6,20.9,26.1,"#E1EAF2");
+      box(42.0,47.0,21.25,21.95,0,0.92,"#EAF1FA","#DCE7F5","#B9CDE6");
+      box(43.55,45.45,21.42,21.72,1.02,2.05,"#2B3442","#222A36","#18202B");
+      put(L.furn, [[43.72,1.18,21.735],[45.28,1.18,21.735],[45.28,1.90,21.735],[43.72,1.90,21.735]],"#7FB3D9",1,1.1);
+      plateText(L.furn,43.80,45.20,1.42,1.72,21.745,"♪ 음원 ♪","#FFFFFF",{size:0.24});
+      [42.55,46.45].forEach(function(sx){
+        box(sx-0.42,sx+0.42,21.30,21.90,0.92,2.10,"#3A4454","#2E3745","#222A36");
+        cyl(sx,21.92,0.27,1.18,1.24,"#8FB8D9","#6E9CC4",16);
+        cyl(sx,21.92,0.15,1.58,1.64,"#DCEBF7","#B9D2E8",14);
+      });
+      chair(43.2,24.4,"#BFD3E6"); chair(45.8,24.4,"#D9CBE8");
+      zonePlate(42.55,46.45,2.22,2.90,21.55,"음원듣기존",
+        { size:0.42, color:"#24466B", panel:"#F2F8FF", cfront:"#EAF3FD" });
+      shadow(44.5,23.4,2.7,1.5,0.16);
+
+      /* 🦶 리플렉서 발마사지존 */
+      rug(34.0,40.0,29.9,35.1,"#E4EFE4");
+      [35.7,38.3].forEach(function(rx){
+        box(rx-0.85,rx+0.85,31.15,33.05,0.18,0.62,"#DCEAD8","#C8DCC2","#A9C29F");
+        box(rx-0.85,rx+0.85,32.72,33.05,0.62,1.35,"#EAF3E6","#D8E8D2","#B7CBAE");
+        box(rx-0.62,rx+0.62,30.25,31.15,0,0.55,"#F4F7F2","#E4EBE0","#C4D2BC");
+        put(L.furn, [[rx-0.42,0.56,30.42],[rx+0.42,0.56,30.42],[rx+0.42,0.56,30.98],[rx-0.42,0.56,30.98]],"#9FC49A",1,0.8);
+      });
+      zonePlate(34.55,39.45,2.05,2.78,30.15,"리플렉서 발마사지존",
+        { size:0.40, color:"#2F5D3A", panel:"#F2FAF0", cfront:"#EAF6E6" });
+      shadow(37.0,32.2,2.6,1.5,0.16);
+
+      /* 💎 이벤트존 */
+      rug(45.1,51.1,13.5,19.1,"#F3EAF7");
+      box(45.65,50.55,14.05,18.55,0,0.22,"#E9DDF2","#DACBEA","#BFA8D6");
+      box(46.15,50.05,14.45,18.15,0.22,0.38,"#FBF7FF","#EFE6FA","#D8C6EE");
+      put(L.furn, [[48.10,2.85,15.15],[49.05,1.95,15.15],[48.10,0.95,15.15],[47.15,1.95,15.15]],"#BFE9F7",1,1.0);
+      put(L.furn, [[48.10,2.85,15.16],[48.62,1.95,15.16],[48.10,0.95,15.16],[47.58,1.95,15.16]],"#E6F7FF",1,1.1);
+      line(L.furn,[47.15,1.95,15.17],[49.05,1.95,15.17],0.035,"#7FC4DE");
+      glow(48.10,1.95,15.20,1.35,"rgba(160,225,255,0.45)",0.45);
+      zonePlate(45.95,50.25,3.02,3.72,14.85,"이벤트존 💎",
+        { size:0.44, color:"#5B3A7A", panel:"#FBF4FF", cfront:"#F3E8FD" });
+      plateText(L.furn,45.95,50.25,0.48,0.86,18.18,"월말 1등 다이아몬드 머리띠","#5B3A7A",{size:0.26});
+      shadow(48.10,16.6,2.5,1.5,0.16);
+
+      /* 📺 전광판 — 소원트리가 있던 자리 */
+      rug(14.35,20.65,27.45,33.0,"#E8E2D4");
+      box(14.85,15.15,29.65,30.05,0,0.85,"#6B5A44","#574832","#443826");
+      box(19.85,20.15,29.65,30.05,0,0.85,"#6B5A44","#574832","#443826");
+      box(14.55,20.45,29.62,30.02,0.85,3.55,"#20242C","#171B22","#10141B");
+      put(L.furn, [[14.82,1.08,30.035],[20.18,1.08,30.035],[20.18,3.32,30.035],[14.82,3.32,30.035]],"#0B1A20",1,1.0);
+      plateText(L.furn,14.95,20.05,2.72,3.24,30.05,"📺 전광판","#FFE58A",{size:0.42});
+      var bev = (S.data && S.data.board && S.data.board.events && S.data.board.events[0])
+        ? String(S.data.board.events[0].text || "") : "리더들의 10코어 현황 중계 중";
+      if (bev.length > 30) bev = bev.slice(0,30) + "…";
+      plateText(L.furn,14.95,20.05,1.92,2.48,30.05,bev,"#9BFFD8",{size:0.30});
+      var bbest = (S.data && S.data.board && S.data.board.today_best && S.data.board.today_best[0])
+        ? ("오늘 우수자 " + S.data.board.today_best[0].name + "님 " + S.data.board.today_best[0].n + "/10")
+        : "오늘의 텐코어 우수자를 기다려요";
+      plateText(L.furn,14.95,20.05,1.24,1.72,30.05,bbest,"#FFFFFF",{size:0.27});
+      shadow(17.50,30.55,2.9,1.0,0.20);
+    })();
+
     /* ---------------------------------------- 탭 반짝임 */
     if (S.hitFx){
       var age = clamp((Date.now() - S.hitFx.t0) / 700, 0, 1);
@@ -7627,7 +7978,7 @@
     shadow(AP[0].x, AP[0].z, 0.62, 0.52, 0.16);
     shadow(AP[1].x, AP[1].z, 0.62, 0.52, 0.16);
     shadow(AP[2].x, AP[2].z, 0.62, 0.52, 0.16);
-    shadow(17.50, 30.20, 2.75, 2.45, 0.22);
+    shadow(45.50, 30.20, 2.75, 2.45, 0.22);
 
     /* ---------------------------------------- 그리기 */
     var order = [L.bg, L.sky, L.deco, L.mid, L.rug, L.shad, L.furn];
@@ -8004,9 +8355,15 @@
   function layoutRoom(){ renderScene(); }
 
   function clampCam(){
-    CAMT.yaw = clamp(CAMT.yaw, CAM.yawMin, CAM.yawMax);
-    CAMT.pitch = clamp(CAMT.pitch, CAM.pitchMin, CAM.pitchMax);
-    CAMT.zoom = clamp(CAMT.zoom, camv.zoomLo || CAM.zoomMin, CAM.zoomMax);
+    if (FP.on){
+      CAMT.yaw = clamp(CAMT.yaw, -Math.PI, Math.PI);
+      CAMT.pitch = clamp(CAMT.pitch, 0.05, 0.85);
+      CAMT.zoom = clamp(CAMT.zoom, 0.80, CAM.zoomMax);
+    } else {
+      CAMT.yaw = clamp(CAMT.yaw, CAM.yawMin, CAM.yawMax);
+      CAMT.pitch = clamp(CAMT.pitch, CAM.pitchMin, CAM.pitchMax);
+      CAMT.zoom = clamp(CAMT.zoom, camv.zoomLo || CAM.zoomMin, CAM.zoomMax);
+    }
     CAMT.fx = clamp(CAMT.fx, 1.2, ROOM.w - 1.2);
     CAMT.fz = clamp(CAMT.fz, 1.2, ROOM.d - 1.2);
     CAMT.fy = clamp(CAMT.fy, 0.4, 2.6);
@@ -8030,6 +8387,7 @@
     var dt = RAF_LAST ? Math.min(0.06, (ts - RAF_LAST) / 1000) : 0.016;
     RAF_LAST = ts;
     if (S.tab !== "lounge" || !$("view-lounge") || $("view-lounge").hidden) return;
+    if (FP.on) stepFP(dt);
 
     /* 관성 */
     if (!DRAG.on){
@@ -8100,6 +8458,76 @@
   function goHome(){
     S.follow = false;
     camSet({ yaw: HOME.yaw, pitch: HOME.pitch, zoom: 1, x: HOME.fx, z: HOME.fz, fy: HOME.fy });
+  }
+
+  /* ------------------------------------------------------ 1인칭 확장 */
+  function enterFP(){
+    var room = $("room");
+    if (!room || FP.on) return;
+    FP.saved = { yaw: CAMT.yaw, pitch: CAMT.pitch, zoom: CAMT.zoom,
+                 fx: CAMT.fx, fy: CAMT.fy, fz: CAMT.fz };
+    FP.on = true;
+    FP.keys = {};
+    S.follow = false;
+    var sx = HOME.fx, sz = HOME.fz;
+    if (S.seat && SEATS[S.seat]){ sx = SEATS[S.seat].x; sz = SEATS[S.seat].z; }
+    else {
+      var me = loungeMe();
+      if (me){
+        sx = clamp(Number(me.x) || 50, 4, 96) / 100 * ROOM.w;
+        sz = clamp(Number(me.y) || 60, 12, 88) / 100 * ROOM.d;
+      }
+    }
+    CAMT.fx = clamp(sx, 1.4, ROOM.w - 1.4);
+    CAMT.fz = clamp(sz, 1.4, ROOM.d - 1.4);
+    CAMT.fy = 1.60;
+    CAMT.yaw = 0;
+    CAMT.pitch = 0.22;
+    CAMT.zoom = 2.05;
+    CAM.fx = CAMT.fx; CAM.fz = CAMT.fz; CAM.fy = CAMT.fy;
+    CAM.yaw = CAMT.yaw; CAM.pitch = CAMT.pitch; CAM.zoom = CAMT.zoom;
+    room.classList.add("fp");
+    if ($("fpPad")) $("fpPad").hidden = false;
+    try {
+      if (room.requestFullscreen) {
+        var pr = room.requestFullscreen();
+        if (pr && pr.catch) pr.catch(function(){});
+      }
+    } catch (e){}
+    window.requestAnimationFrame(function(){ layoutRoom(); });
+    toast("1인칭 모드예요 · 끌어서 둘러보고 버튼·WASD로 이동해요");
+  }
+
+  function exitFP(){
+    var room = $("room");
+    if (!FP.on) return;
+    var px = CAMT.fx / ROOM.w * 100, py = CAMT.fz / ROOM.d * 100;
+    FP.on = false;
+    FP.keys = {};
+    if (room) room.classList.remove("fp");
+    if ($("fpPad")) $("fpPad").hidden = true;
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+    } catch (e){}
+    if (FP.saved){
+      CAMT.yaw = FP.saved.yaw; CAMT.pitch = FP.saved.pitch; CAMT.zoom = FP.saved.zoom;
+      CAMT.fx = FP.saved.fx; CAMT.fy = FP.saved.fy; CAMT.fz = FP.saved.fz;
+      FP.saved = null;
+    } else goHome();
+    clampCam();
+    window.requestAnimationFrame(function(){ layoutRoom(); });
+    if (!S.readOnly && S.mine && S.mine.profile && !S.seat) moveMe(px, py);
+  }
+
+  function stepFP(dt){
+    var fwd = (FP.keys.up ? 1 : 0) - (FP.keys.down ? 1 : 0);
+    var side = (FP.keys.right ? 1 : 0) - (FP.keys.left ? 1 : 0);
+    if (!fwd && !side) return;
+    var sp = 5.2 * dt;
+    var fxv = Math.sin(CAMT.yaw), fzv = -Math.cos(CAMT.yaw);
+    var rxv = Math.cos(CAMT.yaw), rzv = Math.sin(CAMT.yaw);
+    CAMT.fx = clamp(CAMT.fx + (fxv * fwd + rxv * side) * sp, 1.2, ROOM.w - 1.2);
+    CAMT.fz = clamp(CAMT.fz + (fzv * fwd + rzv * side) * sp, 1.2, ROOM.d - 1.2);
   }
 
   /* 캐릭터를 부드럽게 따라가는 카메라 */
@@ -8446,7 +8874,7 @@
   /* ------------------------------------------------------ 25센트 라이드 */
 
   var RIDE = { day: "", acc: 0, start: 0, running: false,
-               goal: 1200, pose: "sit", celebrated: false };
+               goal: 1800, pose: "sit", celebrated: false };
 
   function rideLoad(){
     var d = localDay();
@@ -8459,7 +8887,7 @@
           RIDE.acc = Number(o.acc) || 0;
           RIDE.start = Number(o.start) || 0;
           RIDE.running = !!o.running;
-          RIDE.goal = (o.goal === 0) ? 0 : (Number(o.goal) || 1200);
+          RIDE.goal = (o.goal === 0) ? 0 : (Number(o.goal) || 1800);
           RIDE.pose = (o.pose === "stand") ? "stand" : "sit";
           RIDE.celebrated = !!o.celebrated;
           got = true;
@@ -8467,7 +8895,7 @@
       }
     } catch (e) {}
     RIDE.day = d;
-    if (!got){ RIDE.acc = 0; RIDE.start = 0; RIDE.running = false; RIDE.goal = 1200; RIDE.pose = "sit"; RIDE.celebrated = false; }
+    if (!got){ RIDE.acc = 0; RIDE.start = 0; RIDE.running = false; RIDE.goal = 1800; RIDE.pose = "sit"; RIDE.celebrated = false; }
   }
 
   function rideSave(){
@@ -8499,9 +8927,7 @@
   }
 
   function rideGoalMet(){
-    var e = rideElapsed();
-    if (RIDE.goal > 0) return e >= RIDE.goal;
-    return e >= 60;
+    return rideElapsed() >= 1800;   /* 30분 이상 타야 체력단련 자동 체크 */
   }
 
   function renderRideHud(){
@@ -8549,7 +8975,7 @@
     }
 
     /* 목표 달성 축하 (타는 도중 한 번) */
-    if (RIDE.running && RIDE.goal > 0 && e >= RIDE.goal && !RIDE.celebrated){
+    if (RIDE.running && e >= 1800 && !RIDE.celebrated){
       RIDE.acc = e;
       RIDE.start = 0;
       RIDE.running = false;
@@ -8557,7 +8983,7 @@
       rideSave();
       rideCheer(RIDE.goal);
       if (!S.readOnly && myItems().indexOf(0) < 0) toggleItem(0);
-      toast("🎉 목표 " + Math.round(RIDE.goal / 60) + "분 달성! 체력단련 도장을 찍었어요 · 완료 인증을 눌러 주세요");
+      toast("🎉 30분 달성! 체력단련 도장을 찍었어요 · 완료 인증을 눌러 주세요");
       var t2 = $("rideToggle");
       if (t2) t2.textContent = "계속 타기";
       if (d) d.disabled = S.readOnly;
@@ -8606,6 +9032,11 @@
       RIDE.acc = rideElapsed();
       RIDE.running = false;
       RIDE.start = 0;
+      /* 30분 이상 타고 멈추면 체력단련 도장 자동 체크 */
+      if (RIDE.acc >= 1800 && !S.readOnly && myItems().indexOf(0) < 0){
+        toggleItem(0);
+        toast("🎉 25센트라이드 30분 완료! 체력단련 도장이 자동으로 찍혔어요");
+      }
     } else {
       var e = rideElapsed();
       if (RIDE.goal > 0 && e >= RIDE.goal){ RIDE.acc = 0; RIDE.celebrated = false; }
@@ -8656,8 +9087,7 @@
   function finishRide(){
     var e = rideElapsed();
     if (!rideGoalMet()){
-      toast(RIDE.goal ? (fmtClock(RIDE.goal) + "을 채우면 인증할 수 있어요 · 지금 " + fmtClock(e))
-                      : "1분 이상 타면 인증할 수 있어요 · 지금 " + fmtClock(e));
+      toast("30:00을 채우면 인증할 수 있어요 · 지금 " + fmtClock(e));
       return;
     }
     if (S.readOnly){ toast("보기 전용이라 인증할 수 없어요"); return; }
@@ -8761,6 +9191,7 @@
   }
 
   function renderLounge(){
+    renderBoardTicker();
     renderMeeting();
     renderZoneBar();
     renderAwardStrip();
@@ -8964,6 +9395,8 @@
   function loadZones(){
     return api("GET", "api/zones").then(function(d){
       if (d && d.zones) S.zones = d.zones;
+      if (d && d.board){ if (!S.data) S.data = {}; S.data.board = d.board; renderBoardTicker(); renderBoardSheet(); }
+      if (d && d.soop_attendance){ if (!S.data) S.data = {}; S.data.soop_attendance = d.soop_attendance; renderSoopAttendance(); }
       if (d && d.awards) S.data.awards = d.awards;
       if (d && d.wallet) S.wallet = d.wallet;
       renderZoneSheet();
@@ -9553,12 +9986,17 @@
     if (wi) wi.hidden = id !== "wish_tree";
     if (sp) sp.hidden = id !== "soop";
     if (ab) ab.hidden = id !== "album";
-    setZoneGeneric(id !== "soop" && id !== "album");
+    /* AI제품상담소는 함께할시간 약속잡기 없이 상담만 */
+    setZoneGeneric(id !== "soop" && id !== "album" && id !== "shelf" &&
+                   id !== "board" && id !== "event");
+    renderZoneTimer();
+    renderBoardSheet();
+    if (id === "board" || id === "event") loadBoard();
     if (id === "shelf") renderAsk();
     if (id === "cafe") renderGut();
     if (id === "queen") renderQueen();
     if (id === "wish_tree"){ renderWishes(); loadWishes(); }
-    if (id === "soop"){ renderSoop(); }
+    if (id === "soop"){ renderSoop(); renderSoopAttendance(); }
     if (id === "album"){ renderAlbum(); loadAlbum(); }
   }
 
@@ -9712,6 +10150,7 @@
     var sc = $("pvScrim");
     if (!sc) return;
     sc.hidden = false;
+    startPvGoalCycle();
     var sh = sc.querySelector(".sheet");
     if (sh) sh.scrollTop = 0;
   }
@@ -9830,12 +10269,17 @@
     if (!z) return;
     $("zoneTitle").textContent = (z.emoji || "📍") + " " + (z.name || "");
     var subTail = " · 약속을 올리고 인증샷을 나눠 보세요.";
-    if (id === "shelf") subTail = " · 제품·섭취·가격을 편하게 물어보고, 아래에서 약속도 잡아 보세요.";
+    if (id === "shelf") subTail = " · 제품·섭취·가격을 편하게 물어보세요.";
     else if (id === "cafe") subTail = " · 것모닝 인증을 올리고, 아래에서 같이할 시간도 잡아 보세요.";
     else if (id === "queen") subTail = " · 아래에서 같이 요리할 시간도 잡아 보세요.";
     else if (id === "wish_tree") subTail = "";
     else if (id === "soop") subTail = " · 노트북 책상에 앉아 같이 들어오는 온라인 미팅 시간이에요.";
     else if (id === "album") subTail = " · 함께 찍은 사진을 올리고 같이 봐요.";
+    else if (id === "book") subTail = " · 10분 이상 읽고 멈추면 도장 자동 체크.";
+    else if (id === "audio") subTail = " · 20분 이상 듣고 멈추면 도장 자동 체크.";
+    else if (id === "reflexer") subTail = " · 10분 이상 마사지하고 멈추면 제품 애용 자동 체크.";
+    else if (id === "event") subTail = " · 이번달 1등 한정판 다이아몬드 머리띠 이벤트.";
+    else if (id === "board") subTail = " · 실시간 10코어 현황 중계.";
     $("zoneSub").textContent = (z.sub || "") + subTail;
     $("zoneTime").value = "";
     $("zoneSay").value = "";
@@ -10507,7 +10951,22 @@
       { id: "hand_bal_amway", kind: "hand", name: "Amway 로고 풍선", price: 2000, gender: "unisex", brand: "Amway", amway: true },
       { id: "hand_bal_gut", kind: "hand", name: "것모닝 로고 풍선", price: 2000, gender: "unisex", brand: "Amway", amway: true },
       { id: "hand_bal_ride", kind: "hand", name: "25센트 라이드 풍선", price: 2000, gender: "unisex", brand: "Amway", amway: true },
-      { id: "hand_bal_wezest", kind: "hand", name: "WEZEST 로고 풍선", price: 2000, gender: "unisex", brand: "Amway", amway: true }
+      { id: "hand_bal_wezest", kind: "hand", name: "WEZEST 로고 풍선", price: 2000, gender: "unisex", brand: "Amway", amway: true },
+      { id: "dress_mint", kind: "outfit", name: "민트 플레어 원피스", price: 2100, gender: "female" },
+      { id: "dress_lavender", kind: "outfit", name: "라벤더 롱드레스", price: 2300, gender: "female" },
+      { id: "knit_pink", kind: "outfit", name: "핑크 니트+스커트", price: 1700, gender: "female" },
+      { id: "jacket_olive_m", kind: "outfit", name: "올리브 워크자켓", price: 1600, gender: "male" },
+      { id: "shirt_stripe_m", kind: "outfit", name: "스트라이프 셔츠", price: 1400, gender: "male" },
+      { id: "hoodie_mustard", kind: "outfit", name: "머스타드 후드", price: 1500, gender: "unisex" },
+      { id: "acc_pearl_pin", kind: "acc", name: "진주 헤어핀", price: 1200, gender: "female" },
+      { id: "acc_star_earring", kind: "acc", name: "별 귀걸이", price: 1300, gender: "female" },
+      { id: "acc_cap_red", kind: "acc", name: "레드 볼캡", price: 1200, gender: "unisex" },
+      { id: "acc_bucket_denim", kind: "acc", name: "데님 버킷햇", price: 1400, gender: "unisex" },
+      { id: "bag_mint_cross", kind: "bag", name: "민트 크로스백", price: 1500, gender: "female" },
+      { id: "shoes_red_run", kind: "shoes", name: "레드 러닝화", price: 1300, gender: "unisex" },
+      { id: "hand_book", kind: "hand", name: "읽던 책", price: 1100, gender: "unisex" },
+      { id: "hand_headphone", kind: "hand", name: "음원 헤드폰", price: 1400, gender: "unisex" },
+      { id: "acc_diamond_headband", kind: "acc", name: "한정판 다이아몬드 머리띠", price: 0, gender: "unisex", event: "💎 월간 10코어 1등 한정판", event_only: true }
     ];
   }
 
@@ -10547,7 +11006,7 @@
       var kind = it.kind || "outfit";
       var box = boxes[kind] || boxes.outfit;
       var mine = w[kind] || (kind === "hair" ? defaultHair() : "");
-      var have = owned.indexOf(it.id) >= 0 || it.price === 0;
+      var have = owned.indexOf(it.id) >= 0 || (it.price === 0 && !it.event_only);
       var using = mine === it.id;
 
       var tile = document.createElement("button");
@@ -10592,7 +11051,7 @@
       }
       tile.appendChild(el("div", "nm", it.name));
       var pr = el("div", "pr" + (using ? " using" : (have ? " own" : "")),
-        using ? "착용 중" : (have ? "보유" : "🪙 " + it.price));
+        using ? "착용 중" : (have ? "보유" : (it.event_only ? "💎 1등 한정판" : "🪙 " + it.price)));
       tile.appendChild(pr);
 
       tile.addEventListener("click", function(){ shopTap(it, have, using); });
@@ -10602,6 +11061,10 @@
 
   function shopTap(it, have, using){
     if (using) return;
+    if (it.event_only && !have){
+      toast("💎 이번달 10코어 1등에게 월말에 지급되는 한정판이에요");
+      return;
+    }
     if (have){
       api("POST", "api/shop_equip", { item: it.id }).then(function(res){
         if (res && res.wallet) S.wallet = res.wallet;
@@ -11246,7 +11709,7 @@
     }
 
     function uiTarget(ev){
-      return !!(ev.target.closest && ev.target.closest(".ch, .prod-pop, .lounge-hud, .cam-tools, .ride-hud, .room-hint, .shot-btn, .zonebar, .award-strip"));
+      return !!(ev.target.closest && ev.target.closest(".ch, .prod-pop, .lounge-hud, .cam-tools, .ride-hud, .room-hint, .shot-btn, .zonebar, .award-strip, .fp-pad, .board-ticker, .bgm-btn, .wx-chip, .live-chip"));
     }
 
     function pinchStart(){
@@ -11307,7 +11770,12 @@
         if (!press.onUI) DRAG.on = true;
       }
       if (!press.moved || press.onUI) return;
-      if (press.onUI) return;
+      if (FP.on){
+        CAMT.yaw = clamp(press.yaw + ddx * 0.005, -Math.PI, Math.PI);
+        CAMT.pitch = clamp(press.pitch + ddy * 0.003, 0.05, 0.85);
+        VEL.yaw = 0; VEL.pitch = 0;
+        return;
+      }
       /* 한 손가락 = 마을 지도 팬 */
       S.follow = false;
       var wpp = CAM.dist / Math.max(1, camv.F);
@@ -11368,6 +11836,35 @@
     $("camIn").addEventListener("click", function(){ zoomBy(1.2); });
     $("camOut").addEventListener("click", function(){ zoomBy(1 / 1.2); });
     $("camHome").addEventListener("click", camHomeTap);
+    if ($("fpBtn")) $("fpBtn").addEventListener("click", enterFP);
+    if ($("fpExit")) $("fpExit").addEventListener("click", exitFP);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fp]"), function(btn){
+      var dir = btn.getAttribute("data-fp");
+      function on(ev){ ev.preventDefault(); FP.keys[dir] = true; }
+      function off(){ FP.keys[dir] = false; }
+      btn.addEventListener("pointerdown", on);
+      btn.addEventListener("pointerup", off);
+      btn.addEventListener("pointerleave", off);
+      btn.addEventListener("pointercancel", off);
+    });
+    document.addEventListener("keydown", function(ev){
+      if (!FP.on) return;
+      var k = String(ev.key || "").toLowerCase();
+      if (k === "escape"){ exitFP(); return; }
+      var map = { w:"up", arrowup:"up", s:"down", arrowdown:"down",
+                  a:"left", arrowleft:"left", d:"right", arrowright:"right" };
+      if (map[k]){ FP.keys[map[k]] = true; ev.preventDefault(); }
+    });
+    document.addEventListener("keyup", function(ev){
+      if (!FP.on) return;
+      var k = String(ev.key || "").toLowerCase();
+      var map = { w:"up", arrowup:"up", s:"down", arrowdown:"down",
+                  a:"left", arrowleft:"left", d:"right", arrowright:"right" };
+      if (map[k]) FP.keys[map[k]] = false;
+    });
+    document.addEventListener("fullscreenchange", function(){
+      if (FP.on) window.requestAnimationFrame(function(){ layoutRoom(); });
+    });
     if ($("bgmBtn")) $("bgmBtn").addEventListener("click", bgmToggle);
     if ($("wxChip")) $("wxChip").addEventListener("click", function(){ loadWeather(true); });
     if ($("albumPick")) $("albumPick").addEventListener("click", function(){ if ($("albumFile")) $("albumFile").click(); });
@@ -11383,6 +11880,10 @@
       if (ev.key === "Enter"){ ev.preventDefault(); sendSoopReview(); }
     });
     if ($("pvClose")) $("pvClose").addEventListener("click", closePv);
+    if ($("ztToggle")) $("ztToggle").addEventListener("click", toggleZoneTimer);
+    if ($("ztReset")) $("ztReset").addEventListener("click", resetZoneTimer);
+    if ($("soopOfflineBtn")) $("soopOfflineBtn").addEventListener("click", function(){ setSoopAttendance("offline"); });
+    if ($("soopOnlineBtn")) $("soopOnlineBtn").addEventListener("click", function(){ setSoopAttendance("online"); });
     if ($("pvScrim")) $("pvScrim").addEventListener("click", function (ev){
       if (ev.target === $("pvScrim")) closePv();
     });
@@ -12216,25 +12717,25 @@
       var sh = src.height || (src.naturalHeight || 0);
       if (!sw || !sh) throw new Error("사진을 읽지 못했어요");
 
-      var scale = Math.min(1, 480 / Math.max(sw, sh));
+      var scale = Math.min(1, 1600 / Math.max(sw, sh));
       var w = Math.max(1, Math.round(sw * scale));
       var h = Math.max(1, Math.round(sh * scale));
 
-      for (var attempt = 0; attempt < 6; attempt++){
-        var q = 0.72;
+      for (var attempt = 0; attempt < 8; attempt++){
+        var q = 0.88;
         var url = canvasUrl(src, w, h, q);
-        while (url.length > 60000 && q > 0.38){
-          q -= 0.08;
+        while (url.length > 380000 && q > 0.55){
+          q -= 0.06;
           url = canvasUrl(src, w, h, q);
         }
-        if (url.length <= 60000){
-          var ts = Math.min(1, 260 / Math.max(w, h));
+        if (url.length <= 380000){
+          var ts = Math.min(1, 640 / Math.max(w, h));
           var tw = Math.max(1, Math.round(w * ts));
           var th = Math.max(1, Math.round(h * ts));
-          var tq = 0.6;
+          var tq = 0.82;
           var thumb = canvasUrl(src, tw, th, tq);
-          while (thumb.length > 18000 && tq > 0.3){
-            tq -= 0.1;
+          while (thumb.length > 80000 && tq > 0.5){
+            tq -= 0.08;
             thumb = canvasUrl(src, tw, th, tq);
           }
           return { data: url, thumb: thumb };
@@ -12399,7 +12900,7 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.setAttribute("aria-label", on ? "라운지 배경음악 끄기" : "라운지 배경음악 켜기");
     }
-    if (l) l.textContent = on ? "BGM 켜짐" : "🎵 BGM";
+    if (l) l.textContent = on ? "BGM 켜짐·캐롤" : "🎵 BGM";
   }
 
   function bgmNote(t, freq, dur, vol, type){
@@ -12417,7 +12918,31 @@
     o.start(t); o.stop(t + dur + 0.05);
   }
 
+  /* 저작권 없는 캐롤 — 퍼블릭 도메인 징글벨 멜로디를 종소리로 합성 (가사 없음) */
+  var CAROL = [
+    [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0],
+    [659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0],
+    [698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25],
+    [659.25, 587.33, 587.33, 659.25, 587.33, 783.99, 0, 0],
+    [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0],
+    [659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0],
+    [698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25],
+    [783.99, 783.99, 698.46, 587.33, 523.25, 0, 0, 0]
+  ];
+  function bgmCarolBar(t, i){
+    var notes = CAROL[i % CAROL.length];
+    var step = BGM_BAR / 8;
+    notes.forEach(function(freq, k){
+      if (!freq) return;
+      bgmNote(t + k * step, freq, step * 1.7, 0.052, "triangle");
+      bgmNote(t + k * step, freq * 2, step * 0.9, 0.018, "sine");   /* 종소리 배음 */
+    });
+    bgmNote(t, 130.81, BGM_BAR * 0.95, 0.06, "sine");
+    bgmNote(t + BGM_BAR / 2, 196.00, BGM_BAR * 0.45, 0.045, "sine");
+  }
   function bgmBar(t, i){
+    /* 코드 루프 8마디 + 캐롤 8마디가 계속 반복된다 */
+    if ((i % 16) >= 8){ bgmCarolBar(t, i % 8); return; }
     var ch = BGM_CHORDS[i % BGM_CHORDS.length];
     var k;
     for (k = 0; k < ch.length; k++){
@@ -12598,7 +13123,7 @@
   function renderAlbum(){
     var grid = $("albumGrid");
     if (!grid) return;
-    var list = S.album || [];
+    var list = S.album || (S.data && S.data.album) || [];
     var cnt = $("albumCount");
     if (cnt) cnt.textContent = list.length ? (list.length + "장") : "";
     grid.textContent = "";
@@ -12911,6 +13436,245 @@
     }).catch(function (err){
       toast((err && err.message) || "후기를 고치지 못했어요");
     });
+  }
+
+  /* ==================================================== 2026-12 요청 추가
+     전광판 · 타이머 존 · 이벤트존 · soop 참석 표시 · PV 목표 순환 */
+  var TIMER_ZONES = {
+    book:     { item: 1, goal: 600,  label: "책 읽기", emoji: "📖",
+                guide: "타이머를 켜고 10분 이상 읽은 뒤 멈추면 책 읽기 도장이 자동으로 찍혀요." },
+    audio:    { item: 2, goal: 1200, label: "음원듣기", emoji: "🎧",
+                guide: "타이머를 켜고 20분 이상 들은 뒤 멈추면 음원듣기 도장이 자동으로 찍혀요." },
+    reflexer: { item: 4, goal: 600,  label: "리플렉서 발마사지", emoji: "🦶",
+                guide: "타이머를 켜고 10분 이상 마사지한 뒤 멈추면 제품 애용 도장이 자동으로 찍혀요." }
+  };
+  var ZTIMER = {};   /* zoneId → {acc, start, running, day} */
+
+  function ztimerLoad(id){
+    if (ZTIMER[id] && ZTIMER[id].day === localDay()) return ZTIMER[id];
+    var t = { acc: 0, start: 0, running: false, day: localDay() };
+    try {
+      var raw = localStorage.getItem("lounge.ztimer." + id);
+      if (raw){
+        var o = JSON.parse(raw);
+        if (o && o.day === t.day){
+          t.acc = Number(o.acc) || 0;
+          t.start = Number(o.start) || 0;
+          t.running = !!o.running;
+        }
+      }
+    } catch (e) {}
+    ZTIMER[id] = t;
+    return t;
+  }
+  function ztimerSave(id){
+    try { localStorage.setItem("lounge.ztimer." + id, JSON.stringify(ZTIMER[id])); } catch (e) {}
+  }
+  function ztimerElapsed(id){
+    var t = ztimerLoad(id);
+    return t.acc + ((t.running && t.start) ? (Date.now() - t.start) / 1000 : 0);
+  }
+  function renderZoneTimer(){
+    var box = $("zoneTimer");
+    if (!box) return;
+    var id = S.zoneSel, cfg = TIMER_ZONES[id];
+    box.hidden = !cfg;
+    if (!cfg) return;
+    var e = ztimerElapsed(id), t = ztimerLoad(id);
+    $("ztTitle").textContent = cfg.emoji + " " + cfg.label + " 타이머";
+    $("ztGuide").textContent = cfg.guide;
+    $("ztTime").textContent = fmtClock(e);
+    $("ztGoal").textContent = "/ " + fmtClock(cfg.goal);
+    var bar = $("ztBar");
+    if (bar) bar.style.width = Math.min(100, e / cfg.goal * 100).toFixed(1) + "%";
+    var btn = $("ztToggle");
+    if (btn) btn.textContent = t.running ? "⏸ 멈춤" : (e > 0.5 ? "▶ 계속하기" : "▶ 시작");
+    var done = myItems().indexOf(cfg.item) >= 0;
+    $("ztState").textContent = done
+      ? "✅ 오늘 " + cfg.label + " 도장이 이미 찍혀 있어요"
+      : (e >= cfg.goal ? "🎉 목표 달성! 멈추면 도장이 자동으로 찍혀요"
+                       : "목표까지 " + fmtClock(cfg.goal - e) + " 남았어요");
+  }
+  function toggleZoneTimer(){
+    var id = S.zoneSel, cfg = TIMER_ZONES[id];
+    if (!cfg) return;
+    if (S.readOnly){ toast("보기 전용이라 타이머를 켤 수 없어요"); return; }
+    if (needProfile()) return;
+    var t = ztimerLoad(id);
+    if (t.running){
+      t.acc = ztimerElapsed(id);
+      t.running = false;
+      t.start = 0;
+      ztimerSave(id);
+      /* 멈췄을 때 목표 이상이면 도장 자동 체크 */
+      if (t.acc >= cfg.goal && myItems().indexOf(cfg.item) < 0){
+        toggleItem(cfg.item);
+        toast("🎉 " + cfg.label + " " + Math.round(t.acc / 60) + "분 완료! 도장이 자동으로 찍혔어요");
+      } else if (t.acc >= cfg.goal){
+        toast(cfg.label + " 목표를 채웠어요 · 도장은 이미 찍혀 있어요");
+      } else {
+        toast(cfg.label + " 타이머 멈춤 · " + fmtClock(t.acc) + " (목표 " + fmtClock(cfg.goal) + ")");
+      }
+    } else {
+      t.running = true;
+      t.start = Date.now();
+      ztimerSave(id);
+      toast(cfg.emoji + " " + cfg.label + " 타이머 시작!");
+    }
+    renderZoneTimer();
+  }
+  function resetZoneTimer(){
+    var id = S.zoneSel;
+    if (!TIMER_ZONES[id]) return;
+    var t = ztimerLoad(id);
+    if (t.running){ toast("먼저 멈춰 주세요"); return; }
+    t.acc = 0; t.start = 0;
+    ztimerSave(id);
+    renderZoneTimer();
+  }
+  setInterval(function(){
+    if (S.zoneSel && TIMER_ZONES[S.zoneSel] && !$("zoneScrim").hidden) renderZoneTimer();
+  }, 500);
+
+  /* ---------------------------------------------------------- 전광판 */
+  function boardData(){ return (S.data && S.data.board) || null; }
+  function renderBoardTicker(){
+    var tick = $("boardTicker");
+    if (!tick) return;
+    var b = boardData();
+    var lines = [];
+    if (b){
+      (b.events || []).slice(0, 8).forEach(function(ev){ lines.push(ev.text); });
+      if (b.today_best && b.today_best.length){
+        lines.push("🏆 오늘의 텐코어 우수자: " +
+          b.today_best.map(function(p){ return p.name + "님 " + p.n + "/10"; }).join(" · "));
+      }
+      if (b.month_overall){
+        lines.push("💎 이번 달 10코어 1등: " + b.month_overall.name + "님 (" +
+          b.month_overall.count + "개) · 월말 한정판 다이아몬드 머리띠");
+      }
+    }
+    if (!lines.length) lines = ["📺 전광판 — 리더들의 10코어 현황이 여기에 실시간으로 중계돼요"];
+    var text = lines.join("   ✦   ");
+    var inner = $("boardTickerText");
+    if (inner && inner.textContent !== text){
+      inner.textContent = text;
+      inner.style.animationDuration = Math.max(14, text.length * 0.32) + "s";
+    }
+    tick.hidden = false;
+  }
+  function renderBoardSheet(){
+    var box = $("zoneBoard");
+    if (!box) return;
+    var show = S.zoneSel === "board" || S.zoneSel === "event";
+    box.hidden = !show;
+    if (!show) return;
+    var b = boardData() || {};
+    var evBox = $("boardEvents");
+    evBox.textContent = "";
+    var events = b.events || [];
+    if (!events.length){
+      evBox.appendChild(el("p", "zempty", "아직 중계된 완료 소식이 없어요. 도장을 찍으면 여기에 바로 떠요!"));
+    }
+    events.slice(0, 20).forEach(function(ev){
+      evBox.appendChild(el("div", "board-ev", "📺 " + ev.text));
+    });
+    var best = $("boardTodayBest");
+    best.textContent = (b.today_best && b.today_best.length)
+      ? "🏆 오늘의 텐코어 우수자: " + b.today_best.map(function(p){
+          return p.emoji + " " + p.name + "님 " + p.n + "/10"; }).join(" · ")
+      : "🏆 오늘의 텐코어 우수자: 아직 없어요";
+    var lead = $("boardLeaders");
+    lead.textContent = "";
+    lead.appendChild(el("b", "", "📅 이번 달 부분별 1등 (매월 리셋)"));
+    (b.month_leaders || []).forEach(function(row){
+      var txt = row.name + " — " + (row.leader
+        ? (row.leader.emoji + " " + row.leader.name + "님 " + row.leader.count + "회")
+        : "아직 없음");
+      lead.appendChild(el("div", "board-leader", txt));
+    });
+    var notice = $("eventNotice");
+    if (notice){
+      notice.hidden = S.zoneSel !== "event";
+      notice.textContent = "💎 " + (b.event_notice ||
+        "이번달 10코어 1등에게는 한정판 다이아몬드 머리띠를 드려요!") +
+        (b.month_overall ? " 지금 1등은 " + b.month_overall.name + "님 (" +
+          b.month_overall.count + "개)이에요." : "");
+    }
+  }
+  function loadBoard(){
+    return api("GET", "api/board").then(function(d){
+      if (d && d.board){
+        if (!S.data) S.data = {};
+        S.data.board = d.board;
+        renderBoardTicker();
+        renderBoardSheet();
+        if (S.tab === "lounge") renderScene();
+      }
+    }).catch(function(){});
+  }
+  setInterval(function(){
+    if (S.tab === "lounge" && S.auth) loadBoard();
+  }, 15000);
+
+  /* --------------------------------------------------- soop 참석 표시 */
+  function renderSoopAttendance(){
+    var box = $("soopAttend");
+    if (!box) return;
+    var a = (S.data && S.data.soop_attendance) || { offline: [], online: [], mine: "" };
+    function names(list){
+      return list && list.length
+        ? list.map(function(p){ return p.emoji + " " + p.name; }).join(", ")
+        : "아직 없어요";
+    }
+    $("soopOfflineList").textContent = names(a.offline);
+    $("soopOnlineList").textContent = names(a.online);
+    var off = $("soopOfflineBtn"), on = $("soopOnlineBtn");
+    if (off) off.classList.toggle("on", a.mine === "offline");
+    if (on) on.classList.toggle("on", a.mine === "online");
+  }
+  function setSoopAttendance(mode){
+    if (S.readOnly){ toast("보기 전용이라 표시할 수 없어요"); return; }
+    if (needProfile()) return;
+    api("POST", "api/soop_attendance", { mode: mode }).then(function(res){
+      if (res && res.soop_attendance){
+        if (!S.data) S.data = {};
+        S.data.soop_attendance = res.soop_attendance;
+      }
+      renderSoopAttendance();
+      var mine = res && res.soop_attendance && res.soop_attendance.mine;
+      toast(mine === "offline" ? "🙋 오프라인으로 함께하기로 표시했어요"
+        : mine === "online" ? "💻 온라인으로 참석하기로 표시했어요"
+        : "참석 표시를 취소했어요");
+    }).catch(function(err){
+      toast(err && err.message ? err.message : "표시하지 못했어요");
+    });
+  }
+
+  /* --------------------------------------------------- PV 목표 순환 */
+  var PV_GOAL_FALLBACK = ["opv없애기", "신규소비자에게 제품전달하기", "뉴핀달성하기",
+    "빅제품 이스프링 전달하기", "빅제품 엣모스피어스카이 전달하기",
+    "빅제품 더마아키텍트 전달하기", "빅제품 옵티미스트 전달하기",
+    "빅제품 리플렉스1699 전달하기"];
+  var pvGoalIdx = 0, pvGoalTimer = null;
+  function pvGoals(){
+    var g = (S.data && S.data.pv_goals) || (boardData() && boardData().pv_goals);
+    return (g && g.length) ? g : PV_GOAL_FALLBACK;
+  }
+  function renderPvGoal(){
+    var t = $("pvGoalText");
+    if (!t) return;
+    var goals = pvGoals();
+    t.textContent = goals[pvGoalIdx % goals.length];
+  }
+  function startPvGoalCycle(){
+    renderPvGoal();
+    if (pvGoalTimer) clearInterval(pvGoalTimer);
+    pvGoalTimer = setInterval(function(){
+      if ($("pvScrim") && $("pvScrim").hidden) return;
+      pvGoalIdx++;
+      renderPvGoal();
+    }, 3000);
   }
 
   /* --------------------------------------------------- 존 시트 도구 켜고 끄기 */

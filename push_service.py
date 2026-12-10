@@ -445,6 +445,64 @@ def _send_worker(kind, actor_uid, actor_name):
         _drop_dead(dead)
 
 
+def notify_custom(title, body, kind="notice", exclude_uid="", only_uid=""):
+    """제목·본문을 직접 정해 보내는 알림 (정기 알림·월말 이벤트용).
+
+    exclude_uid 를 주면 그 사람만 빼고, only_uid 를 주면 그 사람에게만 보낸다.
+    요청 흐름을 막지 않도록 백그라운드 스레드에서 보낸다.
+    """
+    if not configured():
+        return False
+    try:
+        threading.Thread(
+            target=_send_custom_worker,
+            args=(str(title)[:120], str(body)[:200], str(kind)[:40],
+                  exclude_uid or "", only_uid or ""),
+            daemon=True,
+        ).start()
+        return True
+    except Exception:
+        traceback.print_exc()
+        return False
+
+
+def _send_custom_worker(title, body, kind, exclude_uid, only_uid):
+    conn = None
+    try:
+        db = _DEPS.get("db")
+        if db is None:
+            return
+        conn = db()
+        ensure_tables(conn)
+        keys = vapid(conn)
+        if only_uid:
+            subs = conn.execute(
+                "SELECT id, user_id, endpoint, p256dh, auth FROM push_subscriptions "
+                "WHERE user_id=?", (only_uid,)).fetchall()
+        else:
+            subs = _subs(conn, exclude_uid=exclude_uid)
+    except Exception:
+        traceback.print_exc()
+        return
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    if not subs:
+        return
+    payload = json.dumps(
+        {"title": title, "body": body, "url": "/", "kind": kind},
+        ensure_ascii=False)
+    dead = []
+    for sub in subs:
+        if _send_one(sub, keys, payload):
+            dead.append(sub["endpoint"])
+    if dead:
+        _drop_dead(dead)
+
+
 def _drop_dead(endpoints):
     """만료된 구독 정리 — 새 연결로 지운다 (방금 쓴 연결은 닫혔다)."""
     try:
