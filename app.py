@@ -2550,6 +2550,22 @@ def board_of(conn):
             who = profs.get(r["uid"]) or {"name": "파트너", "emoji": "🔥"}
             today_best.append({"key": r["uid"], "name": who["name"],
                                "emoji": who["emoji"], "n": n})
+    # 리더 전원의 오늘 10코어 현황 자체 (아직 시작 안 한 사람도 0/10으로 표시)
+    today_rows = {
+        r["uid"]: r
+        for r in conn.execute(
+            "SELECT uid, items, n FROM checkins WHERE day=?", (today,))
+    }
+    today_status = []
+    for uid, who in profs.items():
+        row = today_rows.get(uid)
+        items = today_items(row) if row else []
+        today_status.append({
+            "key": uid, "name": who["name"], "emoji": who["emoji"],
+            "n": len(items), "items": items,
+            "item_names": [ITEM_NAMES[i] for i in items],
+        })
+    today_status.sort(key=lambda p: (-p["n"], p["name"]))
     monthly = month_leaders(conn)
     award = conn.execute(
         "SELECT month_key, uid, name, score, granted_at FROM monthly_awards "
@@ -2559,6 +2575,7 @@ def board_of(conn):
         "events": events,
         "today_best": today_best,
         "today_best_n": best_n,
+        "today_status": today_status[:30],
         "month": monthly["month"],
         "month_leaders": monthly["leaders"],
         "month_overall": monthly["overall"],

@@ -4116,6 +4116,7 @@
     <div class="zboard" id="zoneBoard" hidden>
       <p class="event-notice" id="eventNotice" hidden></p>
       <p class="board-best" id="boardTodayBest"></p>
+      <div class="board-leaders" id="boardStatus"></div>
       <div class="board-events" id="boardEvents"></div>
       <div class="board-leaders" id="boardLeaders"></div>
     </div>
@@ -7971,15 +7972,33 @@
       box(19.85,20.15,29.65,30.05,0,0.85,"#6B5A44","#574832","#443826");
       box(14.55,20.45,29.62,30.02,0.85,3.55,"#20242C","#171B22","#10141B");
       put(L.furn, [[14.82,1.08,30.035],[20.18,1.08,30.035],[20.18,3.32,30.035],[14.82,3.32,30.035]],"#0B1A20",1,1.0);
-      plateText(L.furn,14.95,20.05,2.72,3.24,30.05,"📺 전광판","#FFE58A",{size:0.42});
+      plateText(L.furn,14.95,20.05,2.96,3.30,30.05,"📺 리더들의 10코어 현황","#FFE58A",{size:0.30});
+      /* 리더 전원의 오늘 현황을 그대로 띄운다 (많으면 4초마다 페이지 전환) */
+      var bstat = (S.data && S.data.board && S.data.board.today_status) || [];
+      if (!bstat.length && S.data && S.data.board && S.data.board.today_best){
+        bstat = S.data.board.today_best;
+      }
+      if (bstat.length){
+        var perPage = 5, pages = Math.ceil(bstat.length / perPage);
+        var page = pages > 1 ? Math.floor(Date.now() / 4000) % pages : 0;
+        for (var bi = 0; bi < perPage; bi++){
+          var bp = bstat[page * perPage + bi];
+          if (!bp) break;
+          var bn = Math.max(0, Math.min(10, bp.n || 0));
+          var dots = "";
+          for (var bd = 0; bd < 10; bd++) dots += (bd < bn ? "●" : "○");
+          var by = 2.58 - bi * 0.28;
+          plateText(L.furn,14.95,20.05,by,by+0.26,30.05,
+            (page * perPage + bi + 1) + ". " + bp.name + "님 " + dots + " " + bn + "/10",
+            bn >= 10 ? "#FFE58A" : "#FFFFFF",{size:0.24});
+        }
+      } else {
+        plateText(L.furn,14.95,20.05,2.20,2.60,30.05,"아직 오늘 기록이 없어요","#FFFFFF",{size:0.28});
+      }
       var bev = (S.data && S.data.board && S.data.board.events && S.data.board.events[0])
-        ? String(S.data.board.events[0].text || "") : "리더들의 10코어 현황 중계 중";
-      if (bev.length > 30) bev = bev.slice(0,30) + "…";
-      plateText(L.furn,14.95,20.05,1.92,2.48,30.05,bev,"#9BFFD8",{size:0.30});
-      var bbest = (S.data && S.data.board && S.data.board.today_best && S.data.board.today_best[0])
-        ? ("오늘 우수자 " + S.data.board.today_best[0].name + "님 " + S.data.board.today_best[0].n + "/10")
-        : "오늘의 텐코어 우수자를 기다려요";
-      plateText(L.furn,14.95,20.05,1.24,1.72,30.05,bbest,"#FFFFFF",{size:0.27});
+        ? String(S.data.board.events[0].text || "") : "";
+      if (bev.length > 34) bev = bev.slice(0,34) + "…";
+      if (bev) plateText(L.furn,14.95,20.05,1.10,1.34,30.05,bev,"#9BFFD8",{size:0.20});
       shadow(17.50,30.55,2.9,1.0,0.20);
     })();
 
@@ -13572,6 +13591,10 @@
     var b = boardData();
     var lines = [];
     if (b){
+      if (b.today_status && b.today_status.length){
+        lines.push("📺 리더들의 10코어 현황: " + b.today_status.map(function(p){
+          return p.name + "님 " + p.n + "/10"; }).join(" · "));
+      }
       (b.events || []).slice(0, 8).forEach(function(ev){ lines.push(ev.text); });
       if (b.today_best && b.today_best.length){
         lines.push("🏆 오늘의 텐코어 우수자: " +
@@ -13612,6 +13635,21 @@
       ? "🏆 오늘의 텐코어 우수자: " + b.today_best.map(function(p){
           return p.emoji + " " + p.name + "님 " + p.n + "/10"; }).join(" · ")
       : "🏆 오늘의 텐코어 우수자: 아직 없어요";
+    var stat = $("boardStatus");
+    if (stat){
+      stat.textContent = "";
+      stat.appendChild(el("b", "", "📺 리더들의 오늘 10코어 현황"));
+      var rows = b.today_status || [];
+      if (!rows.length) stat.appendChild(el("div", "board-leader", "아직 오늘 기록이 없어요"));
+      rows.forEach(function(p, idx){
+        var dots = "";
+        for (var i = 0; i < 10; i++) dots += (i < p.n ? "●" : "○");
+        var done = (p.item_names && p.item_names.length)
+          ? " · " + p.item_names.join(", ") : "";
+        stat.appendChild(el("div", "board-leader",
+          (idx + 1) + ". " + p.emoji + " " + p.name + "님 " + dots + " " + p.n + "/10" + done));
+      });
+    }
     var lead = $("boardLeaders");
     lead.textContent = "";
     lead.appendChild(el("b", "", "📅 이번 달 부분별 1등 (매월 리셋)"));
