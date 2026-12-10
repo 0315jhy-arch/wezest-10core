@@ -4192,7 +4192,7 @@
     <div class="pv-tip">
       <b>💡 이번 달 목표</b>
       <span class="pv-goal" id="pvGoalText">opv없애기</span>
-      <span>목표가 번갈아 떠요. 도장 10개를 채우면 PV도 같이 올라가요.</span>
+      <span>목표가 번갈아 떠요.</span>
     </div>
 
     <div class="sheet-actions">
@@ -5426,7 +5426,8 @@
   var CAMT = { yaw: HOME.yaw, pitch: HOME.pitch, zoom: HOME.zoom, fx: HOME.fx, fy: HOME.fy, fz: HOME.fz };
   var VEL = { yaw: 0, pitch: 0 };
   var DRAG = { on: false };
-  var FP = { on: false, keys: {}, saved: null, target: null };
+  var FP = { on: false, keys: {}, saved: null, target: null,
+             moving: false, phase: 0, syncAt: 0, faceBack: false };
   var camv = { F: 1600, cx: 500, cy: 450, base: 1, zoomLo: 0.34,
                pos: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1] };
 
@@ -8640,7 +8641,16 @@
       var anim = "idle", wy = 0, scale = 1;
       var dir = "", face = "front", ph = 0, amp = 26;
       var wx, wz;
-      if (seat){
+      if (isMe && FP.on){
+        /* 1인칭에서는 내 캐릭터가 카메라 위치를 그대로 따라간다.
+           (화면을 가리지 않게 아래에서 숨기고, 다른 사람에게는 서버 좌표로 보인다) */
+        wx = CAMT.fx; wz = CAMT.fz;
+        if (FP.moving){
+          anim = "walk";
+          ph = FP.phase;
+          face = FP.faceBack ? "back" : "front";
+        }
+      } else if (seat){
         wx = seat.x + ((isMe || seat.fixed) ? 0 : seatOffset(key));
         wz = seat.z;
         wy = seat.wy || 0;
@@ -8670,7 +8680,7 @@
           dir = r.dirSide > 0 ? "r" : (r.dirSide < 0 ? "l" : "");
         }
       }
-      if (isMe && S.walk && seat) anim = "walk";
+      if (isMe && S.walk && seat && !FP.on) anim = "walk";
       var pose = (seat && isRideSeat(seatId) && ((isMe ? RIDE.pose : c.pose) === "stand")) ? "stand" : "";
       if (pose === "stand") wy += 0.16;
       /* 기분·동작: 내 것은 방금 누른 값, 다른 사람은 서버에 적힌 값(5초) */
@@ -8687,7 +8697,7 @@
       paintChar(e, c, { me: isMe, wx: wx, wy: wy, wz: wz, anim: anim, pose: pose,
                         scale: scale, face: face, dir: dir || undefined, emote: emote });
       if (anim === "walk" && ph && !(isMe && S.walk)) applyWalkPose(e, ph, dir === "r" ? 1 : (dir === "l" ? -1 : 0), amp);
-      e.hidden = false;
+      e.hidden = !!(isMe && FP.on);   /* 내 몸이 1인칭 화면을 가리지 않게 */
     }
     Object.keys(charEls).forEach(function(k){
       if (charEls[k].getAttribute("data-pod") === "1") return;
@@ -8908,7 +8918,14 @@
     FP.on = true;
     FP.keys = {};
     FP.target = null;
+    FP.moving = false;
+    FP.phase = 0;
+    FP.syncAt = 0;
     S.follow = false;
+    /* 걷는 도중 들어오면 옛 목적지로 캐릭터가 끌려가지 않게 걷기를 멈춘다 */
+    S.walk = null;
+    if (S.moveTimer){ clearInterval(S.moveTimer); S.moveTimer = null; }
+    clearWalkPose();
     var sx = HOME.fx, sz = HOME.fz;
     if (S.seat && SEATS[S.seat]){ sx = SEATS[S.seat].x; sz = SEATS[S.seat].z; }
     else {
@@ -8941,10 +8958,11 @@
   function exitFP(){
     var room = $("room");
     if (!FP.on) return;
-    var px = CAMT.fx / ROOM.w * 100, py = CAMT.fz / ROOM.d * 100;
+    if (!S.seat) fpSyncChar(true);   /* 마지막 위치를 캐릭터·서버에 확정 */
     FP.on = false;
     FP.keys = {};
     FP.target = null;
+    FP.moving = false;
     if (room) room.classList.remove("fp");
     if ($("fpPad")) $("fpPad").hidden = true;
     try {
@@ -8957,7 +8975,6 @@
     } else goHome();
     clampCam();
     window.requestAnimationFrame(function(){ layoutRoom(); });
-    if (!S.readOnly && S.mine && S.mine.profile && !S.seat) moveMe(px, py);
   }
 
   /* 1인칭 충돌 상자 (월드 좌표 [x0,x1,z0,z1]) — 주요 가구·벽 구조물 */
@@ -8985,11 +9002,24 @@
     return x > box[0] - FP_RADIUS && x < box[1] + FP_RADIUS &&
            z > box[2] - FP_RADIUS && z < box[3] + FP_RADIUS;
   }
+  /* 충돌 상자 안으로 얼마나 깊이 들어갔는지 (밖이면 0) */
+  function fpPen(x, z, box){
+    if (!fpInside(x, z, box)) return 0;
+    return Math.min(x - (box[0] - FP_RADIUS), (box[1] + FP_RADIUS) - x,
+                    z - (box[2] - FP_RADIUS), (box[3] + FP_RADIUS) - z);
+  }
   function fpBlocked(x, z){
-    if (x < 1.5 || x > ROOM.w - 1.5 || z < 1.5 || z > ROOM.d - 1.5) return true;
+    /* 방 경계: 밖에 있으면 안쪽으로 돌아오는 이동만 허용 */
+    if (x < 1.5 && x < CAMT.fx) return true;
+    if (x > ROOM.w - 1.5 && x > CAMT.fx) return true;
+    if (z < 1.5 && z < CAMT.fz) return true;
+    if (z > ROOM.d - 1.5 && z > CAMT.fz) return true;
     for (var i = 0; i < FP_COLLIDERS.length; i++){
-      /* 이미 상자 안에 서 있으면(앉은 자리에서 진입 등) 빠져나오는 이동은 허용 */
-      if (fpInside(x, z, FP_COLLIDERS[i]) && !fpInside(CAMT.fx, CAMT.fz, FP_COLLIDERS[i])) return true;
+      var pen = fpPen(x, z, FP_COLLIDERS[i]);
+      if (!pen) continue;
+      /* 밖에서 상자로 들어가는 이동은 막고, 이미 안에 있으면
+         더 깊이 들어가지 않는 이동(빠져나오기·미끄러지기)은 허용해 갇히지 않게 한다 */
+      if (pen > fpPen(CAMT.fx, CAMT.fz, FP_COLLIDERS[i]) + 0.001) return true;
     }
     return false;
   }
@@ -8998,10 +9028,31 @@
     if (dz && !fpBlocked(CAMT.fx, CAMT.fz + dz)) CAMT.fz += dz;
   }
 
+  /* 1인칭 카메라 위치를 내 캐릭터 위치로 옮긴다 (로컬 즉시, 서버는 스로틀) */
+  function fpSyncChar(force){
+    if (S.readOnly) return;
+    var px = clamp(CAMT.fx / ROOM.w * 100, 6, 94);
+    var py = clamp(CAMT.fz / ROOM.d * 100, 18, 92);
+    S.meX = px; S.meY = py; S.meAt = Date.now();
+    var me = loungeMe();
+    if (me){ me.x = px; me.y = py; }
+    if (S.mine){
+      S.mine.lounge = { x: px, y: py,
+                        bubble: (S.mine.lounge && S.mine.lounge.bubble) || "",
+                        seat: S.seat || "" };
+    }
+    if (S.readOnly || !S.mine || !S.mine.profile) return;
+    var now = Date.now();
+    if (!force && now - (FP.syncAt || 0) < 250) return;
+    FP.syncAt = now;
+    loungeSend(true);
+  }
+
   function stepFP(dt){
     var fwd = (FP.keys.up ? 1 : 0) - (FP.keys.down ? 1 : 0);
     var side = (FP.keys.right ? 1 : 0) - (FP.keys.left ? 1 : 0);
     var sp = 6.2 * dt;
+    var ox = CAMT.fx, oz = CAMT.fz;
     if (fwd || side){
       FP.target = null;
       var len = Math.hypot(fwd, side);
@@ -9009,16 +9060,35 @@
       var fxv = Math.sin(CAMT.yaw), fzv = -Math.cos(CAMT.yaw);
       var rxv = Math.cos(CAMT.yaw), rzv = Math.sin(CAMT.yaw);
       fpMove((fxv * fwd + rxv * side) * sp, (fzv * fwd + rzv * side) * sp);
-      return;
-    }
-    if (FP.target){
+    } else if (FP.target){
       var tx = FP.target[0] - CAMT.fx, tz = FP.target[1] - CAMT.fz;
       var dist = Math.hypot(tx, tz);
-      if (dist < 0.15){ FP.target = null; return; }
-      var step = Math.min(sp, dist);
-      var ox = CAMT.fx, oz = CAMT.fz;
-      fpMove(tx / dist * step, tz / dist * step);
-      if (Math.abs(CAMT.fx - ox) < 0.001 && Math.abs(CAMT.fz - oz) < 0.001) FP.target = null;
+      if (dist < 0.15){
+        FP.target = null;
+      } else {
+        var step = Math.min(sp, dist);
+        fpMove(tx / dist * step, tz / dist * step);
+        if (Math.abs(CAMT.fx - ox) < 0.001 && Math.abs(CAMT.fz - oz) < 0.001) FP.target = null;
+      }
+    }
+    var moved = Math.hypot(CAMT.fx - ox, CAMT.fz - oz);
+    if (moved > 0.0001){
+      /* 실제로 움직이기 시작하면 앉은 자리에서 일어난다 */
+      if (S.seat){
+        pauseRide();
+        S.seat = null;
+        S.seatTouched = Date.now();
+        RIDE.pose = "sit";
+        closeRide();
+        updateHud();
+      }
+      FP.moving = true;
+      FP.phase += moved * 2.4;
+      FP.faceBack = (CAMT.fz - oz) < -0.0001;
+      fpSyncChar(false);
+    } else if (FP.moving){
+      FP.moving = false;
+      if (!S.seat) fpSyncChar(true);   /* 멈춘 자리를 확정해서 보낸다 */
     }
   }
 
