@@ -3914,7 +3914,7 @@
 
       <div class="cam-tools">
         <button id="camIn" type="button" aria-label="확대">＋</button>
-        <button id="camHome" type="button" aria-label="전체 보기">⤢</button>
+        <button id="camHome" type="button" aria-label="라운지 확장 · 1인칭">⤢</button>
         <button id="camOut" type="button" aria-label="축소">－</button>
       </div>
 
@@ -3995,7 +3995,6 @@
     </button>
 
     <div class="lounge-actions">
-      <button id="fpBtn" type="button">🚶 라운지 확장 · 1인칭</button>
       <button id="bubbleBtn" type="button">💬 한 마디</button>
       <button id="shopBtn" type="button">🛍️ 옷장</button>
       <button id="meFindBtn" type="button">📍 내 캐릭터</button>
@@ -8768,7 +8767,7 @@
     camSet({ zoom: CAMT.zoom * k });
   }
 
-  function camHomeTap(){ goHome(); }
+  function camHomeTap(){ if (FP.on) exitFP(); else enterFP(); }
 
   function goHome(){
     S.follow = false;
@@ -12151,7 +12150,6 @@
     $("camIn").addEventListener("click", function(){ zoomBy(1.2); });
     $("camOut").addEventListener("click", function(){ zoomBy(1 / 1.2); });
     $("camHome").addEventListener("click", camHomeTap);
-    if ($("fpBtn")) $("fpBtn").addEventListener("click", enterFP);
     if ($("fpExit")) $("fpExit").addEventListener("click", exitFP);
     Array.prototype.forEach.call(document.querySelectorAll("[data-fp]"), function(btn){
       var dir = btn.getAttribute("data-fp");
