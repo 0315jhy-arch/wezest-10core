@@ -8641,10 +8641,10 @@
         /* 1인칭에서는 내 캐릭터가 카메라 위치를 그대로 따라간다.
            (화면을 가리지 않게 아래에서 숨기고, 다른 사람에게는 서버 좌표로 보인다) */
         /* 카메라 바로 앞 아래쪽에 내 캐릭터가 보이게 (뒷모습) */
-        wx = CAMT.fx + Math.sin(CAMT.yaw) * 2.6;
-        wz = CAMT.fz - Math.cos(CAMT.yaw) * 2.6;
+        wx = CAMT.fx + Math.sin(CAMT.yaw) * 1.7;
+        wz = CAMT.fz - Math.cos(CAMT.yaw) * 1.7;
         face = "back";
-        scale = 0.85;
+        scale = 1.25;
         if (FP.moving){
           anim = "walk";
           ph = FP.phase;
@@ -8829,7 +8829,7 @@
     var dt = RAF_LAST ? Math.min(0.06, (ts - RAF_LAST) / 1000) : 0.016;
     RAF_LAST = ts;
     if (S.tab !== "lounge" || !$("view-lounge") || $("view-lounge").hidden) return;
-    if (FP.on) stepFP(dt);
+    if (FP.on){ stepFP(dt); renderChars(); }
 
     /* 관성 */
     if (!DRAG.on){
