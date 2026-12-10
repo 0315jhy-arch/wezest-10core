@@ -27,9 +27,9 @@ DB_PATH = os.path.join(DATA_DIR, "data.sqlite3")
 # ---------------------------------------------------------------- 웹 로그인 설정
 COOKIE_NAME = "wezest_session"
 SESSION_DAYS = 90
-# 팀 입장 코드: 기본 wezest.  대소문자 구분 없이 받는다(wezest / WEZEST).
+# 팀 입장 코드: 기본 wezest10core.  대소문자 구분 없이 받는다(wezest10core / WEZEST10CORE).
 # 비우면( TEAM_CODE= ) 코드 없이 이름만으로 입장.
-TEAM_CODE = os.environ.get("TEAM_CODE", "wezest")
+TEAM_CODE = os.environ.get("TEAM_CODE", "wezest10core")
 # 픽앱(미니앱) 프록시가 붙여 주는 X-User 헤더를 허용할지.  공개 웹에서는 꺼 둔다.
 ALLOW_HEADER_AUTH = os.environ.get("ALLOW_HEADER_AUTH", "0") == "1"
 # 이 이름으로 들어온 사람을 방장(owner)으로 둔다 (선택).
