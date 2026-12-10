@@ -11,7 +11,17 @@
   "use strict";
 
   var SW_PATH = "sw.js";
-  var S = { ready: false, on: false, busy: false, devices: 0 };
+  var S = { ready: false, on: false, busy: false, devices: 0, autoDone: false };
+  /* 알림 기본값은 '켜짐'.  사용자가 직접 '알림 끄기'를 누른 경우에만 꺼진 채로 둔다. */
+  var PREF_KEY = "wezest.push.pref";
+
+  function prefOff() {
+    try { return localStorage.getItem(PREF_KEY) === "off"; } catch (e) { return false; }
+  }
+
+  function savePref(onNow) {
+    try { localStorage.setItem(PREF_KEY, onNow ? "on" : "off"); } catch (e) {}
+  }
 
   /* ------------------------------------------------------------ 작은 도구 */
   function $(id) { return document.getElementById(id); }
@@ -285,16 +295,20 @@
     });
   }
 
-  function on() {
+  function on(silent) {
     if (S.busy) return;
     if (!supported()) {
+      if (silent) return;
       if (isIOS() && !standalone()) guideIOS();
       else guideUnsupported();
       return;
     }
     /* 아이폰 사파리 탭에서는 홈 화면 앱으로 열어야 한다 — 권한을 묻기 전에 안내 먼저 */
     if (isIOS() && !standalone()) { guideIOS(); return; }
-    if (Notification.permission === "denied") { guideBlocked(); return; }
+    if (Notification.permission === "denied") {
+      if (!silent) guideBlocked();
+      return;
+    }
 
     S.busy = true; paint();
     /* 서버에서 VAPID 공개키를 미리 받아 둔다 — 아이폰은 누른 직후에
@@ -307,6 +321,7 @@
     ask.then(function (perm) {
       if (perm !== "granted") {
         S.busy = false; paint();
+        if (silent) return null;                  /* 자동 시도는 조용히 넘어간다 */
         if (perm === "denied") guideBlocked();
         else toast("알림을 켜지 않았어요. 언제든 다시 켤 수 있어요.");
         return null;
@@ -329,20 +344,22 @@
         .then(postSubscription)
         .then(function () {
           S.busy = false; paint();
-          toast("알림을 켰어요! 새 소식이 오면 알려 드릴게요.");
+          savePref(true);
+          if (!silent) toast("알림을 켰어요! 새 소식이 오면 알려 드릴게요.");
         });
     }).catch(function (err) {
       S.busy = false; paint();
       if (err && (err.status === 401 || err.name === "NotAllowedError")) {
-        if (isIOS() && !standalone()) { guideIOS(); return; }
+        if (isIOS() && !standalone()) { if (!silent) guideIOS(); return; }
       }
-      toast((err && err.message) || "알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+      if (!silent) toast((err && err.message) || "알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요.");
     });
   }
 
   function off() {
     if (S.busy) return;
     S.busy = true; paint();
+    savePref(false);
     var endpoint = "";
     Promise.resolve()
       .then(function () {
@@ -365,6 +382,7 @@
         S.on = false;
         S.devices = (res && res.devices) || 0;
         S.busy = false; paint();
+        savePref(false);                       /* 직접 끄면 그 상태가 남는다 */
         toast("알림을 껐어요.");
       })
       .catch(function (err) {
@@ -377,6 +395,7 @@
      (브라우저 구독은 남아 있는데 서버 기록이 비었으면 조용히 다시 알린다.) */
   function sync(force) {
     if (!supported()) { paint(); return; }
+    if (prefOff()) { paint(); return; }                    /* 직접 끈 사람은 건드리지 않는다 */
     if (Notification.permission !== "granted") { paint(); return; }
     var now = Date.now();
     if (!force && S.syncedAt && now - S.syncedAt < 10 * 60 * 1000) { paint(); return; }
@@ -400,12 +419,59 @@
       .catch(function () { paint(); });
   }
 
+  /* ------------------------------------------------- 자동으로 켜 두기(기본 켜짐)
+     로그인한 상태로 열리면, 사용자가 직접 끈 적이 없는 한 알림을 켜 둔다.
+     브라우저가 '불러오자마자 물어보기'를 막으면, 첫 터치 때 한 번 더 시도한다. */
+  function firstTap(fn) {
+    var done = false;
+    function kick() {
+      if (done) return;
+      done = true;
+      document.removeEventListener("pointerdown", kick, true);
+      document.removeEventListener("touchstart", kick, true);
+      document.removeEventListener("keydown", kick, true);
+      fn();
+    }
+    document.addEventListener("pointerdown", kick, true);
+    document.addEventListener("touchstart", kick, true);
+    document.addEventListener("keydown", kick, true);
+  }
+
+  function autoEnable(tries) {
+    if (S.autoDone || prefOff() || S.busy) return;
+    if (!supported()) return;
+    if (Notification.permission === "denied") return;      /* 브라우저가 막은 건 건드리지 않는다 */
+    if (Notification.permission === "granted") { sync(true); return; }
+    var scrim = $("loginScrim");
+    if (scrim && !scrim.hidden) {                          /* 로그인 전에는 조용히 기다린다 */
+      if ((tries || 0) < 24) setTimeout(function () { autoEnable((tries || 0) + 1); }, 700);
+      return;
+    }
+    S.autoDone = true;
+    if (isIOS() && !standalone()) {
+      /* 아이폰 사파리 탭: 홈 화면 앱으로 열어야 해서, 첫 터치 때 한 번만 안내 */
+      firstTap(function () {
+        if (!prefOff() && Notification.permission === "default") guideIOS();
+      });
+      return;
+    }
+    on(true);
+    /* 권한 창이 자동으로 뜨지 않았다면 첫 터치 때 다시 (사람이 만진 뒤엔 브라우저도 허락한다) */
+    setTimeout(function () {
+      if (Notification.permission === "default" && !prefOff()) {
+        firstTap(function () {
+          if (!prefOff() && Notification.permission === "default") on();
+        });
+      }
+    }, 1200);
+  }
+
   /* ------------------------------------------------------------------ 시작 */
   function start() {
     installCSS();
     var b = $("pushBtn");
     if (!b) return;
-    S.on = supported() && Notification.permission === "granted";
+    S.on = supported() && Notification.permission === "granted" && !prefOff();
     paint();
     b.addEventListener("click", function () {
       if (S.on) { if (Notification.permission === "granted") panel(); else on(); return; }
@@ -416,6 +482,7 @@
       return;
     }
     sync();
+    autoEnable(0);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState !== "visible" || S.busy) return;
       var scrim = $("loginScrim");

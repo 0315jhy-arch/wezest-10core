@@ -56,7 +56,8 @@ DB_INTEGRITY = (sqlite3.IntegrityError,) + PG_INTEGRITY
 DB_READ_ERRORS = (sqlite3.DatabaseError, TypeError) + PG_DRIVER_ERRORS
 
 # id 를 자동으로 매기는 테이블 — PostgreSQL 에서는 INSERT 뒤 RETURNING id 로 받는다.
-_PG_ID_TABLES = ("comments", "zone_sessions", "zone_photos", "wishes", "album_photos")
+_PG_ID_TABLES = ("comments", "zone_sessions", "zone_photos", "wishes", "album_photos",
+                 "meeting_reviews")
 
 
 def _pg_dsn():
@@ -346,6 +347,8 @@ ZONES = [
      "sub": "것모닝 인증 · 커피 한 잔"},
     {"id": "promo", "name": "프로모션 게시판", "emoji": "📋",
      "sub": "이번 달 암웨이 프로모션을 같이 보는 존"},
+    {"id": "pv", "name": "내 사업현황 PV", "emoji": "📊",
+     "sub": "암웨이 LOS MAP에서 이번 달 PV·후원 실적을 확인해요"},
     {"id": "soop", "name": "SOOP 미팅존", "emoji": "💻",
      "sub": "월·목 10:30~12:00 · 19:30~21:00 온라인 미팅"},
     {"id": "album", "name": "WEZEST 사진첩", "emoji": "📸",
@@ -359,7 +362,8 @@ ZONE_MAP = {z["id"]: z for z in ZONES}
 
 # 앉을 수 있는 자리 (존 자리 + 중앙 소파 6석).  빈 문자열은 '서 있음'.
 SEAT_IDS = {"ride", "ride1", "ride2", "ride3", "derma", "shelf", "cafe", "promo",
-            "queen", "award", "wish_tree", "sofa"} | {"sofa%d" % i for i in range(1, 7)}
+            "queen", "award", "wish_tree", "sofa"} | {"sofa%d" % i for i in range(1, 7)} \
+           | {"soop%d" % i for i in range(1, 6)}
 
 # 실시간 접속 — 마지막 신호(하트비트)가 이 시간 안이면 라운지에 있는 사람으로 본다.
 # 앱이 0.5초마다 하트비트를 보내므로 접속 중인 사람은 끊기지 않고, 퇴장 신호가
@@ -399,6 +403,7 @@ SHOP = [
     {"id": "tee_gutmorning", "kind": "outfit", "name": "것모닝 로고 티셔츠", "price": 3000, "emoji": "☀️", "gender": "unisex", "brand": "Amway", "amway": True},
     {"id": "tee_ride25", "kind": "outfit", "name": "25센트 라이드 로고 티셔츠", "price": 3500, "emoji": "🚴", "gender": "unisex", "brand": "Amway", "amway": True},
     {"id": "apron_queen", "kind": "outfit", "name": "퀸 로고 빨간 앞치마", "price": 4000, "emoji": "🍳", "gender": "unisex", "brand": "Amway", "amway": True},
+    {"id": "tee_wezest", "kind": "outfit", "name": "WEZEST 옐로 로고 티셔츠", "price": 3200, "emoji": "💛", "gender": "unisex", "brand": "Amway", "amway": True},
     # 의상 — 남자
     {"id": "polo_navy", "kind": "outfit", "name": "네이비 폴로 카라티", "price": 1000, "emoji": "👕", "gender": "male"},
     {"id": "jacket_denim", "kind": "outfit", "name": "데님 자켓", "price": 1200, "emoji": "🧥", "gender": "male"},
@@ -500,6 +505,12 @@ SHOP = [
     {"id": "hand_star", "kind": "hand", "name": "금빛 별봉", "price": 1200, "emoji": "⭐", "gender": "unisex"},
     # 것모닝 쉐이커 자리에 뉴트리라이트 푸로틴 통 (id는 입고 있던 사람 호환을 위해 그대로)
     {"id": "hand_shaker", "kind": "hand", "name": "뉴트리라이트 푸로틴", "price": 1300, "emoji": "🌿", "gender": "unisex", "brand": "Amway"},
+    # 손 소품 — 국자 · 프리미엄 로고 풍선 4종 (2026-12)
+    {"id": "hand_ladle", "kind": "hand", "name": "스테인리스 국자", "price": 1600, "emoji": "🥣", "gender": "unisex"},
+    {"id": "hand_bal_amway", "kind": "hand", "name": "Amway 로고 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
+    {"id": "hand_bal_gut", "kind": "hand", "name": "것모닝 로고 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
+    {"id": "hand_bal_ride", "kind": "hand", "name": "25센트 라이드 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
+    {"id": "hand_bal_wezest", "kind": "hand", "name": "WEZEST 로고 풍선", "price": 2000, "emoji": "🎈", "gender": "unisex", "brand": "Amway", "amway": True},
 ]
 SHOP_MAP = {i["id"]: i for i in SHOP}
 FREE_ITEMS = ["tee_basic", "acc_none", "hair_bob", "hair_m_short", "hair_dandy",
@@ -1088,7 +1099,7 @@ def today_str():
 
 # DB 구조 판 — 파일에 이 값이 적혀 있으면 구조 점검·마이그레이션을 건너뛴다.
 # (구조를 바꿀 때만 이 숫자를 올린다.)
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def db(fast=False):
@@ -1272,6 +1283,14 @@ def db(fast=False):
         CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target_date, target_uid);
         CREATE INDEX IF NOT EXISTS idx_zone_sessions ON zone_sessions(zone_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_zone_photos ON zone_photos(zone_id, created_at);
+        CREATE TABLE IF NOT EXISTS meeting_reviews (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            uid        TEXT NOT NULL,
+            text       TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS idx_wishes_month ON wishes(month_key, id);
         CREATE INDEX IF NOT EXISTS idx_album_photos ON album_photos(id);
         CREATE INDEX IF NOT EXISTS idx_wish_prayers_wish ON wish_prayers(wish_id);
@@ -2263,6 +2282,51 @@ def promo_cache_age(cache):
     if when.tzinfo is None:
         when = when.replace(tzinfo=KST)
     return (now_kst() - when).total_seconds()
+
+
+PROMO_REFRESH = {"busy": False}
+PROMO_LOCK = None            # threading.Lock — 처음 쓸 때 만든다
+
+
+def promo_refresh_async(month):
+    """사이트 공지를 '뒤에서' 다시 읽는다.  기다리지 않고 바로 True 를 돌려준다.
+
+    2026-12-10 사용자 요청: 게시판을 누르면 새로고침을 기다리느라 느렸다.
+    이제 응답은 저장해 둔 목록으로 0.05초 안에 나가고, 새 목록은 다음
+    호출 때 반영된다.
+    """
+    global PROMO_LOCK
+    import threading
+
+    try:
+        if PROMO_LOCK is None:
+            PROMO_LOCK = threading.Lock()
+    except Exception:
+        return False
+    with PROMO_LOCK:
+        if PROMO_REFRESH["busy"]:
+            return False
+        PROMO_REFRESH["busy"] = True
+
+    def work():
+        try:
+            fresh = promo_live_notices()
+            if fresh:
+                stamped = now_kst().isoformat(timespec="seconds")
+                promo_cache_write({"notices": fresh, "refreshed_at": stamped, "month": month})
+        except Exception:
+            pass
+        finally:
+            with PROMO_LOCK:
+                PROMO_REFRESH["busy"] = False
+
+    try:
+        threading.Thread(target=work, name="promo-refresh", daemon=True).start()
+    except Exception:
+        with PROMO_LOCK:
+            PROMO_REFRESH["busy"] = False
+        return False
+    return True
 
 
 def promo_cache_write(payload):
@@ -3476,9 +3540,10 @@ def api_zone_join():
 
 @app.get("/api/promotions")
 def api_promotions():
-    """프로모션 게시판 — 매월·12시간마다 자동으로 사이트 최신 목록을 읽는다.
+    """프로모션 게시판 — 저장해 둔 목록을 곧바로 돌려준다.
 
-    ?live=1 은 수동 새로고침(강제로 다시 읽기).
+    사이트에서 새 공지를 읽는 일은 뒤(백그라운드)에서 하고, 이 응답은
+    기다리지 않는다.  ?live=1 은 '지금 한 번 다시 읽어 달라'는 뜻이다.
     """
     want_live = request.args.get("live") == "1"
     month = promo_month_key()
@@ -3488,31 +3553,19 @@ def api_promotions():
     cached_month = cache.get("month") or ""
     age = promo_cache_age(cache)
     stale = (not notices) or (cached_month != month) or (age is None) or (age > PROMO_CACHE_TTL)
+
+    refreshing = False
     error = ""
     auto = False
-
     if want_live or stale:
-        try:
-            fresh = promo_live_notices()
-            if fresh:
-                stamped = now_kst().isoformat(timespec="seconds")
-                notices = fresh
-                refreshed = stamped
-                cached_month = month
-                auto = not want_live
-                promo_cache_write({"notices": fresh, "refreshed_at": stamped, "month": month})
-            else:
-                error = "사이트에서 새 공지를 찾지 못했어요"
-        except Exception:
+        refreshing = promo_refresh_async(month)
+        auto = not want_live
+        if not refreshing and stale:
             error = "사이트에 잠시 연결하지 못했어요"
 
     builtin_ok = (month == BUILTIN_MONTH)
     items = PROMOTIONS if builtin_ok else []
-    source = "live" if notices else ("builtin" if builtin_ok else "none")
-    if notices and cached_month == month:
-        source = "live"
-    elif not notices and builtin_ok:
-        source = "builtin"
+    source = "live" if notices and cached_month == month else ("builtin" if builtin_ok else "none")
 
     if builtin_ok:
         note = "가격·PV는 2026년 12월 기준이에요. 재고와 주문 가능 여부는 주문할 때 한 번 더 확인해 주세요."
@@ -3530,6 +3583,7 @@ def api_promotions():
         notices=notices,
         source=source,
         auto=auto,
+        refreshing=refreshing,
         refreshed_at=refreshed,
         error=error,
         site="https://www.amway.co.kr/",
@@ -3564,12 +3618,11 @@ def api_zone_session_delete():
 
     conn = db()
     try:
-        role = who_role(conn, uid)
         row = conn.execute("SELECT * FROM zone_sessions WHERE id=?", (sid,)).fetchone()
         if not row:
             return fail("이미 지워진 약속이에요", 404)
-        if row["host_uid"] != uid and role != "owner":
-            return fail("올린 사람이나 방장만 지울 수 있어요", 403)
+        if row["host_uid"] != uid:
+            return fail("약속을 올린 사람만 지울 수 있어요", 403)
         zone = row["zone_id"]
         # 모임 행과 함께 참여 명단(participants_json)도 같이 없어진다.
         conn.execute("DELETE FROM zone_sessions WHERE id=?", (sid,))
@@ -3820,14 +3873,13 @@ def api_meeting_clear():
     uid = uid_of()
     conn = db()
     try:
-        role = who_role(conn, uid)
         row = conn.execute(
             "SELECT by_uid FROM settings WHERE key='meeting'"
         ).fetchone()
         if not row:
             return jsonify(ok=True, meeting=None)
-        if role != "owner" and row["by_uid"] != uid:
-            return fail("링크를 등록한 사람이나 방장만 지울 수 있어요", 403)
+        if row["by_uid"] != uid:
+            return fail("링크를 등록한 사람만 지울 수 있어요", 403)
         conn.execute("DELETE FROM settings WHERE key='meeting'")
         conn.commit()
         return jsonify(ok=True, meeting=None)
@@ -4064,6 +4116,134 @@ def soop_of(conn):
     return out
 
 
+REVIEW_MAX = 100            # 후기 한 줄 길이
+REVIEW_LIMIT = 60           # 목록에 보여 줄 최근 후기 수
+
+
+def meeting_reviews_of(conn, uid=""):
+    """미팅 후기 — 최근 것부터.  오늘 것인지 표시해서 화면이 오늘 것을 크게 보여 준다."""
+    day = today_str()
+    profs = all_profiles(conn)
+    out = []
+    for r in conn.execute(
+        "SELECT id, day, uid, text, created_at, updated_at FROM meeting_reviews "
+        "ORDER BY id DESC LIMIT ?", (REVIEW_LIMIT,)
+    ):
+        who = profs.get(r["uid"]) or {}
+        out.append({
+            "id": int(r["id"]),
+            "key": r["uid"],
+            "name": who.get("name") or "파트너",
+            "emoji": who.get("emoji") or "🔥",
+            "text": r["text"],
+            "day": r["day"],
+            "today": r["day"] == day,
+            "created_at": r["created_at"],
+            "updated_at": r["updated_at"],
+            "mine": bool(uid) and r["uid"] == uid,
+        })
+    return out
+
+
+@app.get("/api/meeting_reviews")
+def api_meeting_reviews():
+    conn = db()
+    try:
+        revs = meeting_reviews_of(conn, uid_of())
+        return jsonify(ok=True, today=today_str(), reviews=revs,
+                       today_count=sum(1 for r in revs if r["today"]))
+    finally:
+        conn.close()
+
+
+@app.post("/api/meeting_review")
+def api_meeting_review():
+    """오늘의 미팅 후기 남기기."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        text = clean_text(body.get("text"), REVIEW_MAX, "후기")
+    except ValueError as exc:
+        return fail(str(exc))
+    if not text:
+        return fail("오늘 미팅 후기를 한 줄로 적어 주세요")
+    conn = db()
+    try:
+        if not profile_of(conn, uid):
+            return fail("먼저 이름을 정해 주세요", 400)
+        ts = now_kst().isoformat(timespec="seconds")
+        cur = conn.execute(
+            "INSERT INTO meeting_reviews(day, uid, text, created_at, updated_at) "
+            "VALUES(?,?,?,?,?)", (today_str(), uid, text, ts, ts)
+        )
+        conn.commit()
+        revs = meeting_reviews_of(conn, uid)
+        return jsonify(ok=True, today=today_str(), reviews=revs,
+                       id=cur.lastrowid,
+                       today_count=sum(1 for r in revs if r["today"]))
+    finally:
+        conn.close()
+
+
+@app.post("/api/meeting_review_edit")
+def api_meeting_review_edit():
+    """내 후기 고치기 (본인만)."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        rid = int(body.get("id") or 0)
+    except (TypeError, ValueError):
+        rid = 0
+    try:
+        text = clean_text(body.get("text"), REVIEW_MAX, "후기")
+    except ValueError as exc:
+        return fail(str(exc))
+    if not text:
+        return fail("후기를 한 줄로 적어 주세요")
+    conn = db()
+    try:
+        row = conn.execute("SELECT uid FROM meeting_reviews WHERE id=?", (rid,)).fetchone()
+        if not row:
+            return fail("후기를 찾지 못했어요", 404)
+        if row["uid"] != uid:
+            return fail("내가 쓴 후기만 고칠 수 있어요", 403)
+        conn.execute(
+            "UPDATE meeting_reviews SET text=?, updated_at=? WHERE id=?",
+            (text, now_kst().isoformat(timespec="seconds"), rid),
+        )
+        conn.commit()
+        revs = meeting_reviews_of(conn, uid)
+        return jsonify(ok=True, reviews=revs,
+                       today_count=sum(1 for r in revs if r["today"]))
+    finally:
+        conn.close()
+
+
+@app.post("/api/meeting_review_delete")
+def api_meeting_review_delete():
+    """내 후기 지우기 (본인만)."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        rid = int(body.get("id") or 0)
+    except (TypeError, ValueError):
+        rid = 0
+    conn = db()
+    try:
+        row = conn.execute("SELECT uid FROM meeting_reviews WHERE id=?", (rid,)).fetchone()
+        if not row:
+            return fail("이미 지운 후기예요", 404)
+        if row["uid"] != uid:
+            return fail("내가 쓴 후기만 지울 수 있어요", 403)
+        conn.execute("DELETE FROM meeting_reviews WHERE id=?", (rid,))
+        conn.commit()
+        revs = meeting_reviews_of(conn, uid)
+        return jsonify(ok=True, reviews=revs,
+                       today_count=sum(1 for r in revs if r["today"]))
+    finally:
+        conn.close()
+
+
 @app.post("/api/soop_link")
 def api_soop_link():
     """SOOP 방송·미팅 링크 등록·수정."""
@@ -4099,12 +4279,11 @@ def api_soop_clear():
     uid = uid_of()
     conn = db()
     try:
-        role = who_role(conn, uid)
         row = conn.execute("SELECT by_uid FROM settings WHERE key='soop'").fetchone()
         if not row:
             return jsonify(ok=True, soop=soop_of(conn))
-        if role != "owner" and row["by_uid"] != uid:
-            return fail("링크를 등록한 사람이나 방장만 지울 수 있어요", 403)
+        if row["by_uid"] != uid:
+            return fail("링크를 등록한 사람만 지울 수 있어요", 403)
         conn.execute("DELETE FROM settings WHERE key='soop'")
         conn.commit()
         return jsonify(ok=True, soop=soop_of(conn))
@@ -4230,14 +4409,13 @@ def api_album_edit():
         pid = 0
     conn = db()
     try:
-        role = who_role(conn, uid)
         row = conn.execute(
             "SELECT uploader_uid FROM album_photos WHERE id=?", (pid,)
         ).fetchone()
         if not row:
             return fail("사진을 찾지 못했어요", 404)
-        if role != "owner" and row["uploader_uid"] != uid:
-            return fail("올린 사람이나 방장만 고칠 수 있어요", 403)
+        if row["uploader_uid"] != uid:
+            return fail("올린 사람만 고칠 수 있어요", 403)
         try:
             title = clean_title(body.get("title"))
         except ValueError as exc:
@@ -4262,14 +4440,13 @@ def api_album_delete():
         pid = 0
     conn = db()
     try:
-        role = who_role(conn, uid)
         row = conn.execute(
             "SELECT uploader_uid FROM album_photos WHERE id=?", (pid,)
         ).fetchone()
         if not row:
             return fail("이미 지운 사진이에요", 404)
-        if role != "owner" and row["uploader_uid"] != uid:
-            return fail("올린 사람이나 방장만 지울 수 있어요", 403)
+        if row["uploader_uid"] != uid:
+            return fail("올린 사람만 지울 수 있어요", 403)
         conn.execute("DELETE FROM album_photos WHERE id=?", (pid,))
         conn.commit()
         return jsonify(ok=True, album=album_list(conn, uid))
@@ -4447,8 +4624,11 @@ def api_lounge_emote():
 # ---------------------------------------------------------------- 고치기·지우기
 
 def can_touch(conn, owner_uid, uid, role):
-    """올린 사람이거나 방장이면 고치고 지울 수 있다."""
-    return role == "owner" or (bool(uid) and owner_uid == uid)
+    """올린 사람 본인만 고치고 지울 수 있다.
+
+    2026-12-10 사용자 요청: 방장(owner)이라도 남이 올린 글은 손대지 못한다.
+    """
+    return bool(uid) and owner_uid == uid
 
 
 @app.post("/api/comment_edit")
