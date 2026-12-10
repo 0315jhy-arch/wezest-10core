@@ -55,7 +55,7 @@ DB_INTEGRITY = (sqlite3.IntegrityError,) + PG_INTEGRITY
 DB_READ_ERRORS = (sqlite3.DatabaseError, TypeError) + PG_DRIVER_ERRORS
 
 # id 를 자동으로 매기는 테이블 — PostgreSQL 에서는 INSERT 뒤 RETURNING id 로 받는다.
-_PG_ID_TABLES = ("comments", "zone_sessions", "zone_photos", "wishes")
+_PG_ID_TABLES = ("comments", "zone_sessions", "zone_photos", "wishes", "album_photos")
 
 
 def _pg_dsn():
@@ -318,6 +318,19 @@ REACTIONS = ["👏", "🔥", "💛"]
 PHOTO_RE = re.compile(r"^data:image/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$")
 LINK_BAD = set(" \t\r\n<>\"'`\\")
 
+# 라운지 기분·동작 — 누르면 5초 동안 내 캐릭터가 그 동작을 하고
+# 머리 위에 이모지가 뜬다.  다른 접속자 화면에도 같이 보인다.
+EMOTES = [
+    {"id": "cheer", "emoji": "🙌", "name": "만세"},
+    {"id": "dance", "emoji": "💃", "name": "댄스"},
+    {"id": "wave", "emoji": "👋", "name": "인사"},
+    {"id": "heart", "emoji": "❤️", "name": "하트"},
+    {"id": "clap", "emoji": "👏", "name": "박수"},
+    {"id": "fire", "emoji": "🔥", "name": "열정"},
+]
+EMOTE_IDS = {e["id"] for e in EMOTES}
+EMOTE_SECONDS = 5
+
 # 암웨이 브랜드 센터(ABC) 안의 체험 존 (3D 실내에 자리를 잡고 있다)
 ZONES = [
     {"id": "wish_tree", "name": "소원 트리", "emoji": "🎄",
@@ -332,6 +345,10 @@ ZONES = [
      "sub": "것모닝 인증 · 커피 한 잔"},
     {"id": "promo", "name": "프로모션 게시판", "emoji": "📋",
      "sub": "이번 달 암웨이 프로모션을 같이 보는 존"},
+    {"id": "soop", "name": "SOOP 미팅존", "emoji": "💻",
+     "sub": "월·목 10:30~12:00 · 19:30~21:00 온라인 미팅"},
+    {"id": "album", "name": "WEZEST 사진첩", "emoji": "📸",
+     "sub": "우리가 같이 찍은 사진을 모아 두는 게시판"},
     {"id": "queen", "name": "퀸쿡존", "emoji": "🍳",
      "sub": "암웨이 퀸 냄비로 한 그릇 · 레시피 보고 같이 요리해요"},
     {"id": "sofa", "name": "중앙 소파", "emoji": "🛋️",
@@ -377,6 +394,10 @@ SHOP = [
     {"id": "suit_dandy", "kind": "outfit", "name": "댄디 수트", "price": 2000, "emoji": "🤵", "gender": "unisex"},
     {"id": "dress_flower", "kind": "outfit", "name": "플라워 원피스", "price": 2200, "emoji": "🌸", "gender": "female"},
     {"id": "suit_gold", "kind": "outfit", "name": "골드 수트", "price": 2400, "emoji": "✨", "gender": "unisex"},
+    # 의상 — 프리미엄 Amway 로고 복장 (옷장에서 가장 비싼 옷)
+    {"id": "tee_gutmorning", "kind": "outfit", "name": "것모닝 로고 티셔츠", "price": 3000, "emoji": "☀️", "gender": "unisex", "brand": "Amway", "amway": True},
+    {"id": "tee_ride25", "kind": "outfit", "name": "25센트 라이드 로고 티셔츠", "price": 3500, "emoji": "🚴", "gender": "unisex", "brand": "Amway", "amway": True},
+    {"id": "apron_queen", "kind": "outfit", "name": "퀸 로고 빨간 앞치마", "price": 4000, "emoji": "🍳", "gender": "unisex", "brand": "Amway", "amway": True},
     # 의상 — 남자
     {"id": "polo_navy", "kind": "outfit", "name": "네이비 폴로 카라티", "price": 1000, "emoji": "👕", "gender": "male"},
     {"id": "jacket_denim", "kind": "outfit", "name": "데님 자켓", "price": 1200, "emoji": "🧥", "gender": "male"},
@@ -616,8 +637,11 @@ PROMOTIONS = [
 PROMO_CACHE = os.path.join(DATA_DIR, "promotions.json")
 PROMO_LIVE_URL = "https://r.jina.ai/https://www.amway.co.kr/"
 PROMO_KEYWORDS = ("프로모션", "이벤트", "증정", "공지", "쿠킹", "CORE", "에키네시아")
-CORE_COIN = 10
-CORE_ALL_BONUS = 50
+# 코인 규칙 (2026-12-10 사용자 확정)
+#  · 도장 하나를 찍을 때마다 +1 (취소하면 -1, 잔액은 0 아래로 내려가지 않는다)
+#  · 10개를 다 채우고 오늘 인증(피드)을 올렸을 때만 +10 (하루 한 번, 인증을 지우면 회수)
+STAMP_COIN = 1
+FEED_BONUS = 10
 ZONE_COIN = 20
 
 # 기본 자리: 라운지 맵 위에 처음 들어온 사람이 겹치지 않게 서는 자리 (x%, y%)
@@ -1063,7 +1087,7 @@ def today_str():
 
 # DB 구조 판 — 파일에 이 값이 적혀 있으면 구조 점검·마이그레이션을 건너뛴다.
 # (구조를 바꿀 때만 이 숫자를 올린다.)
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def db(fast=False):
@@ -1188,6 +1212,16 @@ def db(fast=False):
             equipped_json TEXT NOT NULL DEFAULT '{"outfit":"tee_basic","acc":"acc_none","hair":"hair_bob"}',
             updated_at    TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS album_photos (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            uploader_uid  TEXT NOT NULL,
+            uploader_name TEXT NOT NULL,
+            title         TEXT NOT NULL DEFAULT '',
+            photo         TEXT NOT NULL,
+            thumb         TEXT,
+            created_at    TEXT NOT NULL,
+            updated_at    TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS wishes (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id    TEXT NOT NULL,
@@ -1238,12 +1272,16 @@ def db(fast=False):
         CREATE INDEX IF NOT EXISTS idx_zone_sessions ON zone_sessions(zone_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_zone_photos ON zone_photos(zone_id, created_at);
         CREATE INDEX IF NOT EXISTS idx_wishes_month ON wishes(month_key, id);
+        CREATE INDEX IF NOT EXISTS idx_album_photos ON album_photos(id);
         CREATE INDEX IF NOT EXISTS idx_wish_prayers_wish ON wish_prayers(wish_id);
         """
     )
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(checkins)")}
     if "items_memo" not in cols:
         conn.execute("ALTER TABLE checkins ADD COLUMN items_memo TEXT NOT NULL DEFAULT '{}'")
+    # 오늘 인증을 ‘피드에 올렸다’는 표시 (10코어 보너스는 이 표시가 있을 때만)
+    if "posted" not in cols:
+        conn.execute("ALTER TABLE checkins ADD COLUMN posted INTEGER NOT NULL DEFAULT 0")
     # 기존 DB 자동 마이그레이션: 성별(여자/남자 캐릭터) 칸
     pcols = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)")}
     if "gender" not in pcols:
@@ -1263,6 +1301,11 @@ def db(fast=False):
         conn.execute("ALTER TABLE lounge ADD COLUMN tz REAL")
     if "pose" not in lcols:
         conn.execute("ALTER TABLE lounge ADD COLUMN pose TEXT NOT NULL DEFAULT ''")
+    # 기분·동작 표현 (emote) — 누른 뒤 5초 동안 다른 사람 화면에도 보인다
+    if "emote" not in lcols:
+        conn.execute("ALTER TABLE lounge ADD COLUMN emote TEXT NOT NULL DEFAULT ''")
+    if "emote_until" not in lcols:
+        conn.execute("ALTER TABLE lounge ADD COLUMN emote_until TEXT NOT NULL DEFAULT ''")
     conn.execute("PRAGMA user_version=%d" % SCHEMA_VERSION)
     conn.commit()
     if DB_IS_POSTGRES:
@@ -1374,6 +1417,11 @@ def signed_in_payload(conn, uid):
 
 def fail(message, code=400):
     return jsonify(ok=False, error=message), code
+
+
+def who_role(conn, uid):
+    """방장 여부 — 웹에서는 DB 에 적힌 방장(owner)만 방장이다."""
+    return role_of(conn, uid)
 
 
 def clean_name(value):
@@ -1598,7 +1646,7 @@ def ensure_lounge(conn, uid):
     신호를 보내야(api/lounge·api/lounge_move) 캐릭터가 뜬다.
     """
     row = conn.execute(
-        "SELECT x, y, bubble, seat, pose, updated_at, tx, tz, last_seen, online "
+        "SELECT x, y, bubble, seat, pose, updated_at, tx, tz, last_seen, online, emote, emote_until "
         "FROM lounge WHERE uid=?", (uid,)
     ).fetchone()
     if row:
@@ -1617,7 +1665,7 @@ def ensure_lounge(conn, uid):
     )
     conn.commit()
     return conn.execute(
-        "SELECT x, y, bubble, seat, pose, updated_at, tx, tz, last_seen, online "
+        "SELECT x, y, bubble, seat, pose, updated_at, tx, tz, last_seen, online, emote, emote_until "
         "FROM lounge WHERE uid=?", (uid,)
     ).fetchone()
 
@@ -1679,18 +1727,23 @@ def wallet_row(conn, uid):
                      "hand": "hand_none"}), ts),
     )
     conn.commit()
-    try:
-        r = conn.execute(
-            "SELECT n FROM checkins WHERE uid=? AND day=?", (uid, today_str())
-        ).fetchone()
-        if r and int(r["n"] or 0) > 0:
-            grant_core_coins(conn, uid, today_str(), int(r["n"]))
-            conn.commit()
-    except Exception:
-        pass
     return conn.execute(
         "SELECT coins, owned_json, equipped_json FROM wallets WHERE uid=?", (uid,)
     ).fetchone()
+
+
+def adjust_coins(conn, uid, delta):
+    """지갑 코인을 delta 만큼 옮긴다. 0 아래로는 내려가지 않는다."""
+    if not delta:
+        return 0
+    ts = now_kst().isoformat(timespec="seconds")
+    wallet_row(conn, uid)
+    conn.execute(
+        "UPDATE wallets SET coins = CASE WHEN coins + ? >= 0 THEN coins + ? ELSE 0 END, "
+        "updated_at=? WHERE uid=?",
+        (delta, delta, ts, uid),
+    )
+    return delta
 
 
 def wallet_of(conn, uid):
@@ -1744,34 +1797,67 @@ def grant_coins(conn, uid, day, kind, ref, amount):
 
 
 def grant_core_coins(conn, uid, day, n):
-    """도장 수에 맞춰 오늘 몫을 채운다. 취소해도 이미 준 코인은 회수하지 않는다."""
-    desired = min(max(int(n), 0), TOTAL) * CORE_COIN
-    if int(n) >= TOTAL:
-        desired += CORE_ALL_BONUS
+    """옛 호출 호환용 — 코인은 이제 api/checkin 에서 도장·피드 규칙으로 계산한다."""
+    return 0
+
+
+def stamp_coin(conn, uid, day, item):
+    """도장 하나를 찍으면 +1.  이미 준 날·도장이면 아무것도 하지 않는다."""
+    return grant_coins(conn, uid, day, "stamp", str(int(item)), STAMP_COIN)
+
+
+def unstamp_coin(conn, uid, day, item):
+    """도장을 취소하면 그 도장의 코인을 돌려받는다 (잔액 0 미만으로는 안 내려간다).
+
+    기록을 지워 두므로 다시 찍으면 +1 이 다시 들어온다.
+    """
+    ref = str(int(item))
     row = conn.execute(
-        "SELECT amount FROM coin_log WHERE uid=? AND day=? AND kind='core' AND ref=''",
+        "SELECT amount FROM coin_log WHERE uid=? AND day=? AND kind='stamp' AND ref=?",
+        (uid, day, ref),
+    ).fetchone()
+    if not row:
+        return 0
+    amount = int(row["amount"] or 0)
+    conn.execute(
+        "DELETE FROM coin_log WHERE uid=? AND day=? AND kind='stamp' AND ref=?",
+        (uid, day, ref),
+    )
+    adjust_coins(conn, uid, -amount)
+    return -amount
+
+
+def feed_bonus(conn, uid, day):
+    """10코어를 다 채우고 오늘 인증을 올렸을 때만, 하루 한 번 +10."""
+    return grant_coins(conn, uid, day, "feed", "", FEED_BONUS)
+
+
+def feed_bonus_off(conn, uid, day):
+    """인증을 지우거나 조건이 깨지면 준 +10 을 회수한다."""
+    row = conn.execute(
+        "SELECT amount FROM coin_log WHERE uid=? AND day=? AND kind='feed' AND ref=''",
         (uid, day),
     ).fetchone()
-    have = int(row["amount"]) if row else 0
-    if desired <= have:
+    if not row:
         return 0
-    add = desired - have
-    ts = now_kst().isoformat(timespec="seconds")
-    wallet_row(conn, uid)
-    if row:
-        conn.execute(
-            "UPDATE coin_log SET amount=? WHERE uid=? AND day=? AND kind='core' AND ref=''",
-            (desired, uid, day),
-        )
-    else:
-        conn.execute(
-            "INSERT INTO coin_log(uid, day, kind, ref, amount, created_at) VALUES(?,?,?,?,?,?)",
-            (uid, day, "core", "", desired, ts),
-        )
+    amount = int(row["amount"] or 0)
     conn.execute(
-        "UPDATE wallets SET coins = coins + ?, updated_at=? WHERE uid=?", (add, ts, uid)
+        "DELETE FROM coin_log WHERE uid=? AND day=? AND kind='feed' AND ref=''", (uid, day)
     )
-    return add
+    adjust_coins(conn, uid, -amount)
+    return -amount
+
+
+def sync_stamp_coins(conn, uid, day, before, after):
+    """찍은 도장·취소한 도장을 비교해 코인을 맞춘다.  (돌려준 코인, 새 도장 수, 취소 수)"""
+    added = [i for i in after if i not in before]
+    removed = [i for i in before if i not in after]
+    earned = 0
+    for i in added:
+        earned += stamp_coin(conn, uid, day, i)
+    for i in removed:
+        earned += unstamp_coin(conn, uid, day, i)
+    return earned, len(added), len(removed)
 
 
 def lounge_list(conn, online_only=True):
@@ -1784,7 +1870,7 @@ def lounge_list(conn, online_only=True):
     out = []
     sql = (
         "SELECT l.uid, l.x, l.y, l.tx, l.tz, l.bubble, l.seat, l.pose, l.updated_at, "
-        "l.last_seen, l.online, p.name, p.emoji, p.gender, w.equipped_json "
+        "l.last_seen, l.online, l.emote, l.emote_until, p.name, p.emoji, p.gender, w.equipped_json "
         "FROM lounge l LEFT JOIN profiles p ON p.uid = l.uid "
         "LEFT JOIN wallets w ON w.uid = l.uid "
     )
@@ -1809,6 +1895,8 @@ def lounge_list(conn, online_only=True):
                 "bubble": row["bubble"] or "",
                 "seat": row["seat"] or "",
                 "pose": row["pose"] or "",
+                "emote": row["emote"] or "",
+                "emote_until": row["emote_until"] or "",
                 "outfit": fit["outfit"],
                 "acc": fit["acc"],
                 "hair": fit["hair"],
@@ -2574,7 +2662,7 @@ def api_load():
         feed = []
         today_cores = 0
         for row in conn.execute(
-            "SELECT uid, items, n, memo, items_memo, updated_at, (thumb IS NOT NULL) AS has_photo "
+            "SELECT uid, items, n, memo, items_memo, updated_at, posted, (thumb IS NOT NULL) AS has_photo "
             "FROM checkins WHERE day=? ORDER BY updated_at DESC LIMIT 60",
             (t,),
         ):
@@ -2589,6 +2677,7 @@ def api_load():
                     "items": today_items(row),
                     "items_memo": memos_of(row),
                     "memo": row["memo"] or "",
+                    "posted": bool(row["posted"]),
                     "has_photo": bool(row["has_photo"]),
                     "updated_at": row["updated_at"],
                     "reacts": reacts.get(row["uid"], {}),
@@ -2626,6 +2715,8 @@ def api_load():
             ranking=ranking,
             lounge=lounge_list(conn),
             meeting=meeting_of(conn),
+            soop=soop_of(conn),
+            album=album_list(conn, uid_of()),
             zones=zone_summary(conn, uid_of()),
             wishes=wish_summary(conn, uid_of()),
             awards=awards_of(conn, uid_of()),
@@ -2653,7 +2744,7 @@ def api_mine():
         month_start = today.replace(day=1).isoformat()
 
         row = conn.execute(
-            "SELECT items, n, memo, items_memo, updated_at, (thumb IS NOT NULL) AS has_photo "
+            "SELECT items, n, memo, items_memo, updated_at, posted, (thumb IS NOT NULL) AS has_photo "
             "FROM checkins WHERE uid=? AND day=?",
             (uid, t),
         ).fetchone()
@@ -2680,7 +2771,7 @@ def api_mine():
         return jsonify(
             ok=True,
             key=uid,
-            role=role_of(conn, uid),
+            role=who_role(conn, uid),
             profile=prof,
             day=t,
             today={
@@ -2688,6 +2779,7 @@ def api_mine():
                 "n": int(row["n"] or 0) if row else 0,
                 "memo": (row["memo"] or "") if row else "",
                 "items_memo": memos_of(row),
+                "posted": bool(row["posted"]) if row else False,
                 "has_photo": bool(row["has_photo"]) if row else False,
                 "updated_at": row["updated_at"] if row else None,
             },
@@ -2788,7 +2880,7 @@ def api_checkin():
     conn = db()
     try:
         row = conn.execute(
-            "SELECT items, memo, items_memo, photo, thumb FROM checkins WHERE uid=? AND day=?",
+            "SELECT items, memo, items_memo, photo, thumb, posted FROM checkins WHERE uid=? AND day=?",
             (uid, t),
         ).fetchone()
 
@@ -2825,24 +2917,28 @@ def api_checkin():
         memos = {k: v for k, v in memos.items() if v and int(k) in items}
         n = len(items)
         ts = now_kst().isoformat(timespec="seconds")
+        before = today_items(row)
+        posted = 1 if (body.get("post") in (1, True, "1", "true")) else int((row["posted"] if row else 0) or 0)
+        had_post = bool(row and int(row["posted"] or 0))
 
         if n == 0 and not memo and not photo_url:
             conn.execute("DELETE FROM checkins WHERE uid=? AND day=?", (uid, t))
             conn.execute("DELETE FROM reactions WHERE target=? AND day=?", (uid, t))
             conn.execute("DELETE FROM comments WHERE target_uid=? AND target_date=?", (uid, t))
+            posted = 0
         elif row:
             conn.execute(
-                "UPDATE checkins SET items=?, n=?, memo=?, items_memo=?, photo=?, thumb=?, updated_at=? "
+                "UPDATE checkins SET items=?, n=?, memo=?, items_memo=?, photo=?, thumb=?, posted=?, updated_at=? "
                 "WHERE uid=? AND day=?",
                 (json.dumps(items), n, memo, json.dumps(memos, ensure_ascii=False),
-                 photo_url, thumb_url, ts, uid, t),
+                 photo_url, thumb_url, posted, ts, uid, t),
             )
         else:
             conn.execute(
-                "INSERT INTO checkins(uid, day, items, n, memo, items_memo, photo, thumb, created_at, updated_at) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO checkins(uid, day, items, n, memo, items_memo, photo, thumb, posted, created_at, updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (uid, t, json.dumps(items), n, memo, json.dumps(memos, ensure_ascii=False),
-                 photo_url, thumb_url, ts, ts),
+                 photo_url, thumb_url, posted, ts, ts),
             )
         conn.commit()
 
@@ -2850,7 +2946,16 @@ def api_checkin():
         perfect = perfect_days(conn)
         week = sums_from(conn, (today - timedelta(days=today.weekday())).isoformat())
         month = sums_from(conn, today.replace(day=1).isoformat())
-        earned = grant_core_coins(conn, uid, t, n) if profile_of(conn, uid) else 0
+
+        # 코인 규칙: 도장 1개 +1 · 취소하면 -1 · 10개 다 해서 인증을 올렸을 때만 +10
+        earned = 0
+        if profile_of(conn, uid):
+            stamp_earned, added_n, removed_n = sync_stamp_coins(conn, uid, t, before, items)
+            earned += stamp_earned
+            if posted and n >= TOTAL:
+                earned += feed_bonus(conn, uid, t)
+            elif had_post or (not posted):
+                earned += feed_bonus_off(conn, uid, t)
         conn.commit()
 
         return jsonify(
@@ -2859,12 +2964,46 @@ def api_checkin():
             day=t,
             items_memo=memos,
             has_photo=bool(photo_url),
+            stamps_added=added_n,
+            stamps_removed=removed_n,
+            posted=bool(posted),
+            feed_bonus=bool(posted and n >= TOTAL),
             coins_earned=earned,
             wallet=wallet_of(conn, uid) if profile_of(conn, uid) else None,
             streak=streak_of(perfect.get(uid), today),
             week=week.get(uid, 0),
             month=month.get(uid, 0),
         )
+    finally:
+        conn.close()
+
+
+@app.post("/api/checkin_delete")
+def api_checkin_delete():
+    """오늘 내 인증(피드 글) 지우기 — 받았던 10코어 보너스(+10)도 같이 회수한다.
+
+    도장 코인(도장 1개 +1)은 도장을 취소할 때만 빠지므로 여기서는 건드리지 않는다.
+    """
+    uid = uid_of()
+    t = today_str()
+    conn = db()
+    try:
+        row = conn.execute(
+            "SELECT items FROM checkins WHERE uid=? AND day=?", (uid, t)
+        ).fetchone()
+        if not row:
+            return fail("지울 인증이 없어요", 404)
+        taken = 0
+        # 인증을 지우면 그날 찍었던 도장(+1씩)과 10코어 보너스(+10)도 같이 회수한다.
+        for item in today_items(row):
+            taken += unstamp_coin(conn, uid, t, item)
+        taken += feed_bonus_off(conn, uid, t)
+        conn.execute("DELETE FROM checkins WHERE uid=? AND day=?", (uid, t))
+        conn.execute("DELETE FROM reactions WHERE target=? AND day=?", (uid, t))
+        conn.execute("DELETE FROM comments WHERE target_uid=? AND target_date=?", (uid, t))
+        conn.commit()
+        return jsonify(ok=True, day=t, coins_taken=taken,
+                       wallet=wallet_of(conn, uid) if profile_of(conn, uid) else None)
     finally:
         conn.close()
 
@@ -3386,7 +3525,7 @@ def api_zone_session_delete():
 
     conn = db()
     try:
-        role = role_of(conn, uid)
+        role = who_role(conn, uid)
         row = conn.execute("SELECT * FROM zone_sessions WHERE id=?", (sid,)).fetchone()
         if not row:
             return fail("이미 지워진 약속이에요", 404)
@@ -3533,7 +3672,7 @@ def api_wallet():
             return jsonify(ok=True, wallet=None, shops=SHOP,
                            need="이름을 먼저 정해 주세요")
         return jsonify(ok=True, wallet=wallet_of(conn, uid), shops=SHOP,
-                       rules={"core": CORE_COIN, "all": CORE_ALL_BONUS, "zone": ZONE_COIN})
+                       rules={"stamp": STAMP_COIN, "feed": FEED_BONUS, "zone": ZONE_COIN})
     finally:
         conn.close()
 
@@ -3642,7 +3781,7 @@ def api_meeting_clear():
     uid = uid_of()
     conn = db()
     try:
-        role = role_of(conn, uid)
+        role = who_role(conn, uid)
         row = conn.execute(
             "SELECT by_uid FROM settings WHERE key='meeting'"
         ).fetchone()
@@ -3847,6 +3986,549 @@ def api_wish_pray():
             summary=wish_summary(conn, uid),
             wallet=wallet_of(conn, uid),
         )
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- SOOP 미팅존
+# 25센트 라이드 오른쪽 책상 구역.  온라인 미팅 시간표는 고정이고,
+# SOOP 방송·미팅 링크는 팀이 하나를 같이 쓰고 고칠 수 있다.
+
+SOOP_TIMETABLE = [
+    {"day": "월", "start": "10:30", "end": "12:00"},
+    {"day": "월", "start": "19:30", "end": "21:00"},
+    {"day": "목", "start": "10:30", "end": "12:00"},
+    {"day": "목", "start": "19:30", "end": "21:00"},
+]
+
+
+def soop_of(conn):
+    row = conn.execute(
+        "SELECT value, by_uid, updated_at FROM settings WHERE key='soop'"
+    ).fetchone()
+    out = {"url": "", "title": "", "by": "", "by_name": "", "updated_at": "",
+           "timetable": SOOP_TIMETABLE,
+           "guide": "https://www.sooplive.co.kr"}
+    if not row:
+        return out
+    try:
+        data = json.loads(row["value"])
+    except (ValueError, TypeError):
+        data = {}
+    if isinstance(data, dict):
+        out["url"] = safe_link(data.get("url")) or ""
+        out["title"] = (data.get("title") or "")[:30]
+    out["by"] = row["by_uid"] or ""
+    out["by_name"] = (profile_of(conn, row["by_uid"]) or {}).get("name", "")
+    out["updated_at"] = row["updated_at"]
+    return out
+
+
+@app.post("/api/soop_link")
+def api_soop_link():
+    """SOOP 방송·미팅 링크 등록·수정."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    url = safe_link(body.get("url"))
+    if not url:
+        return fail("https://로 시작하는 SOOP 링크만 넣을 수 있어요")
+    try:
+        title = clean_title(body.get("title"))
+    except ValueError as exc:
+        return fail(str(exc))
+    conn = db()
+    try:
+        if not profile_of(conn, uid):
+            return fail("먼저 이름을 정해 주세요", 400)
+        ts = now_kst().isoformat(timespec="seconds")
+        value = json.dumps({"url": url, "title": title}, ensure_ascii=False)
+        conn.execute(
+            "INSERT INTO settings(key, value, by_uid, updated_at) VALUES('soop',?,?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, by_uid=excluded.by_uid, "
+            "updated_at=excluded.updated_at",
+            (value, uid, ts),
+        )
+        conn.commit()
+        return jsonify(ok=True, soop=soop_of(conn))
+    finally:
+        conn.close()
+
+
+@app.post("/api/soop_clear")
+def api_soop_clear():
+    uid = uid_of()
+    conn = db()
+    try:
+        role = who_role(conn, uid)
+        row = conn.execute("SELECT by_uid FROM settings WHERE key='soop'").fetchone()
+        if not row:
+            return jsonify(ok=True, soop=soop_of(conn))
+        if role != "owner" and row["by_uid"] != uid:
+            return fail("링크를 등록한 사람이나 방장만 지울 수 있어요", 403)
+        conn.execute("DELETE FROM settings WHERE key='soop'")
+        conn.commit()
+        return jsonify(ok=True, soop=soop_of(conn))
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- WEZEST 사진첩
+# 명예의 단상 오른쪽 게시판에 우리가 같이 찍은 사진을 모아 둔다.
+
+ALBUM_MAX = 60              # 사진첩에 남겨 두는 최대 장수
+
+
+def album_list(conn, uid=""):
+    out = []
+    profs = all_profiles(conn)
+    for r in conn.execute(
+        "SELECT id, uploader_uid, uploader_name, title, created_at, updated_at, "
+        "(thumb IS NOT NULL) AS has_thumb FROM album_photos ORDER BY id DESC LIMIT ?",
+        (ALBUM_MAX,),
+    ):
+        who = profs.get(r["uploader_uid"]) or {}
+        out.append(
+            {
+                "id": int(r["id"]),
+                "key": r["uploader_uid"],
+                "name": who.get("name") or r["uploader_name"] or "파트너",
+                "emoji": who.get("emoji") or "🔥",
+                "title": r["title"] or "",
+                "created_at": r["created_at"],
+                "updated_at": r["updated_at"],
+                "mine": bool(uid) and r["uploader_uid"] == uid,
+                "thumb": "api/album_photo?p=%d&t=1" % int(r["id"]),
+                "url": "api/album_photo?p=%d&t=0" % int(r["id"]),
+            }
+        )
+    return out
+
+
+@app.get("/api/album")
+def api_album():
+    conn = db()
+    try:
+        return jsonify(ok=True, album=album_list(conn, uid_of()))
+    finally:
+        conn.close()
+
+
+@app.get("/api/album_photo")
+def api_album_photo_get():
+    try:
+        pid = int(request.args.get("p") or 0)
+    except ValueError:
+        return Response(status=404)
+    want_thumb = request.args.get("t") == "1"
+    conn = db()
+    try:
+        row = conn.execute(
+            "SELECT photo, thumb FROM album_photos WHERE id=?", (pid,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return Response(status=404)
+    data = row["thumb"] if want_thumb and row["thumb"] else row["photo"]
+    if not data:
+        return Response(status=404)
+    try:
+        header, payload = data.split(",", 1)
+        mime = header.split(";")[0].split(":")[1]
+        raw = base64.b64decode(payload)
+    except Exception:
+        return Response(status=404)
+    return Response(raw, mimetype=mime, headers={"Cache-Control": "max-age=600"})
+
+
+@app.post("/api/album_photo")
+def api_album_photo():
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    conn = db()
+    try:
+        prof = profile_of(conn, uid)
+        if not prof:
+            return fail("먼저 이름을 정해 주세요", 400)
+        photo = body.get("photo")
+        if not isinstance(photo, dict):
+            return fail("사진을 읽지 못했어요")
+        try:
+            data = clean_image(photo.get("data"), 120000)
+            thumb = clean_image(photo.get("thumb"), 40000) or data
+            title = clean_title(body.get("title")) if "title" in body else ""
+        except ValueError as exc:
+            return fail(str(exc))
+        if not data:
+            return fail("사진을 읽지 못했어요")
+        ts = now_kst().isoformat(timespec="seconds")
+        conn.execute(
+            "INSERT INTO album_photos(uploader_uid, uploader_name, title, photo, thumb, "
+            "created_at, updated_at) VALUES(?,?,?,?,?,?,?)",
+            (uid, prof["name"], title, data, thumb, ts, ts),
+        )
+        conn.execute(
+            "DELETE FROM album_photos WHERE id NOT IN "
+            "(SELECT id FROM album_photos ORDER BY id DESC LIMIT ?)",
+            (ALBUM_MAX,),
+        )
+        conn.commit()
+        return jsonify(ok=True, album=album_list(conn, uid))
+    finally:
+        conn.close()
+
+
+@app.post("/api/album_edit")
+def api_album_edit():
+    """사진 제목·한마디 수정 (올린 사람 또는 방장)."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        pid = int(body.get("id") or 0)
+    except (TypeError, ValueError):
+        pid = 0
+    conn = db()
+    try:
+        role = who_role(conn, uid)
+        row = conn.execute(
+            "SELECT uploader_uid FROM album_photos WHERE id=?", (pid,)
+        ).fetchone()
+        if not row:
+            return fail("사진을 찾지 못했어요", 404)
+        if role != "owner" and row["uploader_uid"] != uid:
+            return fail("올린 사람이나 방장만 고칠 수 있어요", 403)
+        try:
+            title = clean_title(body.get("title"))
+        except ValueError as exc:
+            return fail(str(exc))
+        ts = now_kst().isoformat(timespec="seconds")
+        conn.execute(
+            "UPDATE album_photos SET title=?, updated_at=? WHERE id=?", (title, ts, pid)
+        )
+        conn.commit()
+        return jsonify(ok=True, album=album_list(conn, uid))
+    finally:
+        conn.close()
+
+
+@app.post("/api/album_delete")
+def api_album_delete():
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        pid = int(body.get("id") or 0)
+    except (TypeError, ValueError):
+        pid = 0
+    conn = db()
+    try:
+        role = who_role(conn, uid)
+        row = conn.execute(
+            "SELECT uploader_uid FROM album_photos WHERE id=?", (pid,)
+        ).fetchone()
+        if not row:
+            return fail("이미 지운 사진이에요", 404)
+        if role != "owner" and row["uploader_uid"] != uid:
+            return fail("올린 사람이나 방장만 지울 수 있어요", 403)
+        conn.execute("DELETE FROM album_photos WHERE id=?", (pid,))
+        conn.commit()
+        return jsonify(ok=True, album=album_list(conn, uid))
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- 날씨 (창밖 풍경)
+# 서울 기준 실시간 날씨.  백엔드는 요청마다 새로 뜼므로 15분 캐시는 DB(settings)에 둔다.
+
+WEATHER_TTL = 15 * 60
+WEATHER_URL = (
+    "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780"
+    "&current=temperature_2m,weather_code,is_day"
+    "&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1"
+)
+
+
+def weather_kind(code):
+    """WMO 날씨 코드 → 화면에 그릴 종류."""
+    if code == 0:
+        return "clear"
+    if code in (1, 2):
+        return "partly"
+    if code in (3, 45, 48):
+        return "cloudy"
+    if 51 <= code <= 67 or 80 <= code <= 82:
+        return "rain"
+    if 71 <= code <= 77 or 85 <= code <= 86:
+        return "snow"
+    if 95 <= code <= 99:
+        return "storm"
+    return "cloudy"
+
+
+WEATHER_LABEL = {
+    "clear": "맑음", "partly": "구름 조금", "cloudy": "구름 많음",
+    "rain": "비", "snow": "눈", "storm": "뇌우",
+}
+
+
+def weather_phase(hour):
+    """KST 시각 → 창밖 빛.  08~16 낮 · 05~08 아침 · 17~19 저녁 · 19~05 밤."""
+    if 5 <= hour < 8:
+        return "dawn"
+    if 8 <= hour < 17:
+        return "day"
+    if 17 <= hour < 19:
+        return "sunset"
+    return "night"
+
+
+def weather_live():
+    """open-meteo 에서 읽는다.  실패하면 None."""
+    try:
+        import urllib.request
+        req = urllib.request.Request(WEATHER_URL, headers={"User-Agent": "wezest-10core"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        cur = data.get("current") or {}
+        daily = data.get("daily") or {}
+        code = int(cur.get("weather_code") or 0)
+        return {
+            "temp": round(float(cur.get("temperature_2m") or 0)),
+            "code": code,
+            "kind": weather_kind(code),
+            "sunrise": (daily.get("sunrise") or [""])[0],
+            "sunset": (daily.get("sunset") or [""])[0],
+        }
+    except Exception:
+        return None
+
+
+def weather_cached():
+    row = conn = None
+    try:
+        conn = db(fast=True)
+        row = conn.execute(
+            "SELECT value, updated_at FROM settings WHERE key='weather'"
+        ).fetchone()
+    except Exception:
+        row = None
+    finally:
+        if conn:
+            conn.close()
+    if row:
+        try:
+            cached = json.loads(row["value"])
+            age = (now_kst() - datetime.fromisoformat(row["updated_at"])).total_seconds()
+            if isinstance(cached, dict) and 0 <= age < WEATHER_TTL:
+                return cached, True
+        except (ValueError, TypeError):
+            pass
+    live = weather_live()
+    if live:
+        try:
+            conn = db(fast=True)
+            ts = now_kst().isoformat(timespec="seconds")
+            conn.execute(
+                "INSERT INTO settings(key, value, by_uid, updated_at) VALUES('weather',?,'',?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                (json.dumps(live, ensure_ascii=False), ts),
+            )
+            conn.commit()
+        except Exception:
+            pass
+        finally:
+            if conn:
+                conn.close()
+        return live, False
+    if row:
+        try:
+            cached = json.loads(row["value"])
+            if isinstance(cached, dict):
+                return cached, True
+        except (ValueError, TypeError):
+            pass
+    return None, False
+
+
+@app.get("/api/weather")
+def api_weather():
+    """큰 창문 밖 풍경 — 서울 실시간 날씨 + KST 시각."""
+    now = now_kst()
+    live, cached = weather_cached()
+    hour = now.hour + now.minute / 60.0
+    live = live or {}
+    kind = live.get("kind") or "clear"
+    return jsonify(
+        ok=True,
+        place="서울",
+        hour=now.hour,
+        minute=now.minute,
+        phase=weather_phase(now.hour),
+        kind=kind,
+        label=WEATHER_LABEL.get(kind, "맑음"),
+        temp=live.get("temp"),
+        code=live.get("code"),
+        sunrise=live.get("sunrise", ""),
+        sunset=live.get("sunset", ""),
+        cached=cached,
+        live=bool(live),
+        time=now.strftime("%H:%M"),
+    )
+
+
+# ---------------------------------------------------------------- 라운지 기분·동작
+
+@app.post("/api/lounge_emote")
+def api_lounge_emote():
+    """기분·동작 버튼 — 5초 동안 내 캐릭터가 동작하고 머리 위에 이모지가 뜼다."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    emote = body.get("emote")
+    if emote not in EMOTE_IDS:
+        return fail("그 동작은 없어요")
+    conn = db(fast=True)
+    try:
+        if not profile_of(conn, uid):
+            return fail("먼저 이름을 정해 주세요", 400)
+        ensure_lounge(conn, uid)
+        now = now_kst()
+        ts = now.isoformat(timespec="seconds")
+        until = (now + timedelta(seconds=EMOTE_SECONDS)).isoformat(timespec="seconds")
+        conn.execute(
+            "UPDATE lounge SET emote=?, emote_until=?, last_seen=?, online=1 WHERE uid=?",
+            (emote, until, ts, uid),
+        )
+        conn.commit()
+        return jsonify(ok=True, emote=emote, emote_until=until, lounge=lounge_list(conn))
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- 고치기·지우기
+
+def can_touch(conn, owner_uid, uid, role):
+    """올린 사람이거나 방장이면 고치고 지울 수 있다."""
+    return role == "owner" or (bool(uid) and owner_uid == uid)
+
+
+@app.post("/api/comment_edit")
+def api_comment_edit():
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    cid = body.get("id")
+    if isinstance(cid, bool) or not isinstance(cid, int):
+        return fail("어떤 댓글인지 찾지 못했어요")
+    try:
+        text = clean_comment(body.get("text"))
+    except ValueError as exc:
+        return fail(str(exc))
+    if not text:
+        return fail("댓글을 한 글자 이상 적어 주세요")
+    conn = db()
+    try:
+        row = conn.execute(
+            "SELECT id, author_uid FROM comments WHERE id=?", (cid,)
+        ).fetchone()
+        if not row:
+            return fail("이미 지운 댓글이에요", 404)
+        if row["author_uid"] != uid:
+            return fail("내가 쓴 댓글만 고칠 수 있어요", 403)
+        conn.execute("UPDATE comments SET text=? WHERE id=?", (text, cid))
+        conn.commit()
+        return jsonify(ok=True, id=cid, text=text)
+    finally:
+        conn.close()
+
+
+@app.post("/api/zone_session_edit")
+def api_zone_session_edit():
+    """존 약속 고치기 — 연 사람(방장은 지우기까지)."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    sid = body.get("id")
+    if isinstance(sid, bool) or not isinstance(sid, int):
+        return fail("어느 모임인지 찾지 못했어요")
+    try:
+        time_text = clean_text(body.get("time"), 20, "시간")
+        title = clean_text(body.get("title"), 40, "한 마디")
+    except ValueError as exc:
+        return fail(str(exc))
+    if not time_text:
+        return fail("언제 모일지 적어 주세요")
+    if not title:
+        return fail("같이 뭘 할지 한 마디 적어 주세요")
+    conn = db()
+    try:
+        role = who_role(conn, uid)
+        row = conn.execute("SELECT * FROM zone_sessions WHERE id=?", (sid,)).fetchone()
+        if not row:
+            return fail("이미 지나간 모임이에요", 404)
+        if not can_touch(conn, row["host_uid"], uid, role):
+            return fail("연 사람이나 방장만 고칠 수 있어요", 403)
+        conn.execute(
+            "UPDATE zone_sessions SET time_text=?, title=? WHERE id=?", (time_text, title, sid)
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM zone_sessions WHERE id=?", (sid,)).fetchone()
+        return jsonify(
+            ok=True,
+            session=session_of(row, all_profiles(conn), uid),
+            zones=zone_summary(conn, uid),
+        )
+    finally:
+        conn.close()
+
+
+@app.post("/api/wish_edit")
+def api_wish_edit():
+    """내 소원 고치기."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        wid = int(body.get("id") or 0)
+    except (TypeError, ValueError):
+        wid = 0
+    conn = db()
+    try:
+        if not profile_of(conn, uid):
+            return fail("먼저 이름을 정해 주세요", 400)
+        row = conn.execute("SELECT * FROM wishes WHERE id=?", (wid,)).fetchone()
+        if not row:
+            return fail("소원을 찾지 못했어요", 404)
+        if not can_touch(conn, row["user_id"], uid, who_role(conn, uid)):
+            return fail("내 소원만 고칠 수 있어요", 403)
+        try:
+            text = clean_text(body.get("content"), WISH_MAX, "소원")
+        except ValueError as exc:
+            return fail(str(exc))
+        if not text:
+            return fail("소원을 한 줄로 적어 주세요")
+        conn.execute("UPDATE wishes SET content=? WHERE id=?", (text, wid))
+        conn.commit()
+        return jsonify(ok=True, wishes=wish_list(conn, uid), summary=wish_summary(conn, uid))
+    finally:
+        conn.close()
+
+
+@app.post("/api/wish_delete")
+def api_wish_delete():
+    """내 소원 지우기 — 같이 기도도 함께 사라진다."""
+    uid = uid_of()
+    body = request.get_json(silent=True) or {}
+    try:
+        wid = int(body.get("id") or 0)
+    except (TypeError, ValueError):
+        wid = 0
+    conn = db()
+    try:
+        row = conn.execute("SELECT * FROM wishes WHERE id=?", (wid,)).fetchone()
+        if not row:
+            return fail("이미 지운 소원이에요", 404)
+        if not can_touch(conn, row["user_id"], uid, who_role(conn, uid)):
+            return fail("내 소원만 지울 수 있어요", 403)
+        conn.execute("DELETE FROM wish_prayers WHERE wish_id=?", (wid,))
+        conn.execute("DELETE FROM wishes WHERE id=?", (wid,))
+        conn.commit()
+        return jsonify(ok=True, wishes=wish_list(conn, uid), summary=wish_summary(conn, uid))
     finally:
         conn.close()
 
