@@ -902,7 +902,11 @@
   .ch[data-face="back"] .acc{ display:none !important; }
 
   /* 옆모습(걸을 때 좌우로 돈 느낌) */
-  .ch[data-dir="l"] .face{ opacity:1; }
+  .ch[data-dir="l"] .face, .ch[data-dir="r"] .face{ opacity:1; }
+  .ch[data-dir="r"] .face{ transform:translateX(16%); }
+  .ch[data-dir="l"] .face{ transform:translateX(-16%); }
+  .ch[data-dir="r"] .eyeL, .ch[data-dir="l"] .eyeR{ opacity:0; }
+  .ch[data-dir="r"] .head, .ch[data-dir="l"] .head{ width:72%; }
 
   .ch.me .head{ box-shadow: inset -3px -4px 8px rgba(0,0,0,.3), inset 2px 2px 6px rgba(255,255,255,.16); }
 
@@ -2971,7 +2975,7 @@
 
   /* -------------------------------------------------------------- sheets */
   .scrim{
-    position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center;
+    position:fixed; inset:0; z-index:80; display:flex; align-items:flex-end; justify-content:center;
     background:rgba(24,16,10,.44);
     animation:fade .2s ease-out;
   }
@@ -3113,13 +3117,13 @@
   .account-row .acc-out:active{ transform:scale(.97); }
 
   .lightbox{
-    position:fixed; inset:0; z-index:60; background:rgba(12,8,5,.9);
+    position:fixed; inset:0; z-index:85; background:rgba(12,8,5,.9);
     display:flex; align-items:center; justify-content:center; padding:16px;
   }
   .lightbox img{ max-width:100%; max-height:88vh; border-radius:12px; }
 
   .toast{
-    position:fixed; left:50%; z-index:70;
+    position:fixed; left:50%; z-index:90;
     bottom:calc(90px + env(safe-area-inset-bottom));
     transform:translateX(-50%) translateY(8px);
     background:var(--ink); color:var(--paper);
@@ -8641,13 +8645,20 @@
         /* 1인칭에서는 내 캐릭터가 카메라 위치를 그대로 따라간다.
            (화면을 가리지 않게 아래에서 숨기고, 다른 사람에게는 서버 좌표로 보인다) */
         /* 카메라 바로 앞 아래쪽에 내 캐릭터가 보이게 (뒷모습) */
-        wx = CAMT.fx + Math.sin(CAMT.yaw) * 1.7;
-        wz = CAMT.fz - Math.cos(CAMT.yaw) * 1.7;
-        face = "back";
-        scale = 1.25;
-        if (FP.moving){
-          anim = "walk";
-          ph = FP.phase;
+        if (seat && !FP.moving){
+          wx = seat.x; wz = seat.z; wy = seat.wy || 0;
+          anim = seat.anim || "idle";
+          face = "front"; scale = 1.05;
+        } else {
+          wx = CAMT.fx + Math.sin(CAMT.yaw) * 1.7;
+          wz = CAMT.fz - Math.cos(CAMT.yaw) * 1.7;
+          face = (FP.view && FP.view.face) || "back";
+          dir = (FP.view && FP.view.dir) || "";
+          scale = 1.25;
+          if (FP.moving){
+            anim = "walk";
+            ph = FP.phase;
+          }
         }
       } else if (seat){
         wx = seat.x + ((isMe || seat.fixed) ? 0 : seatOffset(key));
@@ -9084,6 +9095,14 @@
       FP.moving = true;
       FP.phase += moved * 2.4;
       FP.faceBack = (CAMT.fz - oz) < -0.0001;
+      var mvx = CAMT.fx - ox, mvz = CAMT.fz - oz;
+      var relF = mvx * Math.sin(CAMT.yaw) - mvz * Math.cos(CAMT.yaw);
+      var relS = mvx * Math.cos(CAMT.yaw) + mvz * Math.sin(CAMT.yaw);
+      if (Math.abs(relS) > Math.abs(relF) * 1.15){
+        FP.view = { face: "front", dir: relS > 0 ? "r" : "l" };
+      } else {
+        FP.view = { face: relF >= 0 ? "back" : "front", dir: "" };
+      }
       fpSyncChar(false);
     } else if (FP.moving){
       FP.moving = false;
@@ -9338,7 +9357,12 @@
     }
     S.seat = id;
     S.seatTouched = Date.now();
-    focusSeat(id);
+    if (FP.on){
+      FP.target = null;
+      CAMT.fx = clamp(s.x, 1.5, ROOM.w - 1.5);
+      CAMT.fz = clamp(s.z + 1.1, 1.5, ROOM.d - 1.5);
+      CAM.fx = CAMT.fx; CAM.fz = CAMT.fz;
+    } else focusSeat(id);
     updateHud();
     if (isRideSeat(id)) openRide();
     else { pauseRide(); closeRide(); }
@@ -12411,11 +12435,6 @@
       var vx = (ev.clientX - rect.left) / rect.width * VIEW.w;
       var vy = (ev.clientY - rect.top) / rect.height * VIEW.h;
       var hit = pickHit(vx, vy);
-      if (FP.on && hit && hit.id.indexOf("seat:") === 0){
-        var st = SEATS[hit.id.slice(5)];
-        if (st) FP.target = [clamp(st.x, 1.5, ROOM.w - 1.5), clamp(st.z + 0.9, 1.5, ROOM.d - 1.5)];
-        return;
-      }
       if (hit){ doHit(hit, vx, vy); return; }
       var f = floorAt(vx, vy);
       if (!f) return;
