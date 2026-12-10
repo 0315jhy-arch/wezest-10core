@@ -3609,23 +3609,21 @@
   }
   .me .ava{ background:var(--gold-wash); border-color:var(--gold-line); }
 
-  /* 오늘의 코어 — 딥 에스프레소 패널 + 골드 */
+  /* 오늘의 코어 — 원래 밝은 카드 색 유지 */
   .meter{
-    background:linear-gradient(150deg, var(--espresso-2), var(--espresso) 62%);
-    border:1px solid rgba(216,190,138,.28);
+    background:var(--card);
+    border:1px solid var(--line);
     border-radius:22px; padding:16px 17px;
-    box-shadow:var(--shadow-lg), inset 0 1px 0 rgba(255,240,214,.09);
-    color:#F5EDDC;
+    box-shadow:var(--shadow);
+    color:var(--ink);
   }
-  .meter-cap{ color:rgba(245,237,220,.62); letter-spacing:.14em; font-size:9px; font-weight:700; }
-  .meter-num{ font-family:Pretendard, sans-serif; }
-  .meter-num b{ color:#E8CF96; font-weight:800; letter-spacing:-.03em; }
-  .meter-num span{ color:rgba(245,237,220,.6); }
-  .segbar{ gap:3px; }
-  .segbar i{ height:6px; border-radius:99px; background:rgba(245,237,220,.16); }
-  .segbar i.on{ background:linear-gradient(90deg,#D9B96E,#B98F3E); }
-  .meter .chip{ background:rgba(245,237,220,.09); color:rgba(245,237,220,.72); }
-  .meter .chip b{ color:#F5EDDC; }
+  .meter-cap{ color:var(--ink-soft); letter-spacing:.04em; font-size:9.5px; font-weight:400; }
+  .meter-num b{ color:var(--seal); }
+  .meter-num span{ color:var(--ink-soft); }
+  .segbar i{ background:var(--line-soft); }
+  .segbar i.on{ background:var(--seal); }
+  .meter .chip{ background:var(--chip); color:var(--ink-soft); }
+  .meter .chip b{ color:var(--ink); }
 
   /* 카드 공통 마감 */
   .stampcard, .fi, .team-card, .rank-row, .shop-item, .promo-card,
