@@ -3987,7 +3987,6 @@
       <span class="emote-bar-label">내 기분</span>
       <button class="emote-btn" id="bubbleBtn" type="button">💬 한 마디</button>
       <button class="emote-btn" id="shopBtn" type="button">🛍️ 옷장</button>
-      <button class="emote-btn" id="meFindBtn" type="button">📍 내 캐릭터</button>
     </div>
 
     <div class="zonebar" id="zoneBar"></div>
@@ -8641,11 +8640,14 @@
       if (isMe && FP.on){
         /* 1인칭에서는 내 캐릭터가 카메라 위치를 그대로 따라간다.
            (화면을 가리지 않게 아래에서 숨기고, 다른 사람에게는 서버 좌표로 보인다) */
-        wx = CAMT.fx; wz = CAMT.fz;
+        /* 카메라 바로 앞 아래쪽에 내 캐릭터가 보이게 (뒷모습) */
+        wx = CAMT.fx + Math.sin(CAMT.yaw) * 2.6;
+        wz = CAMT.fz - Math.cos(CAMT.yaw) * 2.6;
+        face = "back";
+        scale = 0.85;
         if (FP.moving){
           anim = "walk";
           ph = FP.phase;
-          face = FP.faceBack ? "back" : "front";
         }
       } else if (seat){
         wx = seat.x + ((isMe || seat.fixed) ? 0 : seatOffset(key));
@@ -8694,7 +8696,7 @@
       paintChar(e, c, { me: isMe, wx: wx, wy: wy, wz: wz, anim: anim, pose: pose,
                         scale: scale, face: face, dir: dir || undefined, emote: emote });
       if (anim === "walk" && ph && !(isMe && S.walk)) applyWalkPose(e, ph, dir === "r" ? 1 : (dir === "l" ? -1 : 0), amp);
-      e.hidden = !!(isMe && FP.on);   /* 내 몸이 1인칭 화면을 가리지 않게 */
+      e.hidden = false;
     }
     Object.keys(charEls).forEach(function(k){
       if (charEls[k].getAttribute("data-pod") === "1") return;
@@ -12592,7 +12594,7 @@
       renderQueen();
     });
 
-    $("meFindBtn").addEventListener("click", function(){
+    if ($("meFindBtn")) $("meFindBtn").addEventListener("click", function(){
       closeSeats();
       if (!S.mine || !S.mine.profile){ toast("먼저 이름을 정해 주세요"); return; }
       var top = (S.data && S.data.awards && S.data.awards.top) || [];
