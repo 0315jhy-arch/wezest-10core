@@ -2801,6 +2801,40 @@ def page_favicon():
     return send_from_directory(BASE_DIR, "icon-192.png", mimetype="image/png")
 
 
+# ------------------------------------------------------- 소리 파일 (BGM·효과음)
+# 무음모드에서도 소리가 나오도록 BGM 은 <audio> 로 튼다 → 파일을 그대로 서빙한다.
+AUDIO_MIME = {
+    "bgm.mp3": "audio/mpeg",
+    "sfx-tap.mp3": "audio/mpeg",
+    "sfx-ding.mp3": "audio/mpeg",
+    "sfx-stamp.mp3": "audio/mpeg",
+    "sfx-shot.mp3": "audio/mpeg",
+    "sfx-zone.mp3": "audio/mpeg",
+}
+
+
+def serve_audio(name):
+    # 아이폰은 Range 요청으로 조금씩 받아 가므로 그대로 넘긴다.
+    if name not in AUDIO_MIME or not os.path.isfile(os.path.join(BASE_DIR, name)):
+        return jsonify(ok=False, error="그런 파일이 없어요"), 404
+    resp = send_from_directory(BASE_DIR, name, mimetype=AUDIO_MIME[name], conditional=True)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    resp.headers["Accept-Ranges"] = "bytes"
+    return resp
+
+
+def _audio_route(n):
+    return lambda: serve_audio(n)
+
+
+for _audio_name in AUDIO_MIME:
+    app.add_url_rule(
+        "/" + _audio_name,
+        "page_audio_" + _audio_name.replace(".", "_").replace("-", "_"),
+        _audio_route(_audio_name),
+    )
+
+
 @app.get("/sw.js")
 def page_push_worker():
     """웹푸시 서비스 워커.  사이트 전체(/) 범위에서 동작하게 허용한다."""

@@ -3797,6 +3797,17 @@
 </head>
 <body>
 
+<!-- 🎵 소리: 아이폰 무음 스위치가 켜져 있어도 나오도록 Web Audio 대신 mp3 를 <audio> 로 튼다.
+     bgm.mp3 = 19.2초 심리스 루프(직접 만든 음악, 저작권 없음) / sfx-*.mp3 = 버튼 효과음 -->
+<div id="audioBox" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0.01;pointer-events:none">
+  <audio id="bgmAudio" src="bgm.mp3" loop playsinline preload="auto"></audio>
+  <audio id="sfx-tap" src="sfx-tap.mp3" preload="auto"></audio>
+  <audio id="sfx-ding" src="sfx-ding.mp3" preload="auto"></audio>
+  <audio id="sfx-stamp" src="sfx-stamp.mp3" preload="auto"></audio>
+  <audio id="sfx-shot" src="sfx-shot.mp3" preload="auto"></audio>
+  <audio id="sfx-zone" src="sfx-zone.mp3" preload="auto"></audio>
+</div>
+
 <div class="scrim login-scrim" id="loginScrim" hidden>
   <div class="login-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
     <div class="login-brand">
@@ -13458,76 +13469,52 @@
   }
 
   /* ------------------------------------------------------ 버튼 효과음 */
-  /* 저작권 없는 합성음(톡·딩동·찰칵).  아이폰 웹뷰에는 AudioContext 가 없을 수
-     있어서, 없으면 조용히 넘어간다(오류 없음).  음량은 은은하게. */
-  var SFX = { ctx: null, on: true };
-
-  function sfxCtx(){
-    if (SFX.ctx) return SFX.ctx;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    try { SFX.ctx = new AC(); } catch (e){ SFX.ctx = null; }
-    return SFX.ctx;
-  }
-
-  function sfxTone(t, freq, dur, type, vol, slideTo){
-    var c = SFX.ctx;
-    if (!c) return;
-    var o = c.createOscillator(), g = c.createGain();
-    o.type = type || "sine";
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination);
-    o.start(t); o.stop(t + dur + 0.04);
-  }
+  /* 아이폰은 무음 스위치가 켜져 있으면 Web Audio 로 만든 소리를 막는다.
+     그래서 효과음도 mp3 파일을 <audio> 로 튼다 — BGM 과 같은 방식이라
+     무음모드에서도 들리고, BGM 재생을 끊지도 않는다. */
+  var SFX = { on: true, lastAt: {} };
 
   function sfx(kind){
     if (!SFX.on) return;
-    var c = sfxCtx();
-    if (!c) return;
+    kind = kind || "tap";
+    var el = $("sfx-" + kind) || $("sfx-tap");
+    if (!el) return;
+    var now = Date.now();
+    if (SFX.lastAt[kind] && now - SFX.lastAt[kind] < 45) return;   /* 너무 잦은 겹침 방지 */
+    SFX.lastAt[kind] = now;
     try {
-      if (c.state === "suspended") c.resume();
-      var t = c.currentTime + 0.006;
-      kind = kind || "tap";
-      if (kind === "ding"){                    /* 딩동 — 소원·후기 저장 */
-        sfxTone(t, 880, 0.15, "sine", 0.055);
-        sfxTone(t + 0.10, 1318.5, 0.28, "sine", 0.042);
-      } else if (kind === "stamp"){            /* 도장 — 톡 */
-        sfxTone(t, 230, 0.09, "triangle", 0.095, 120);
-        sfxTone(t + 0.03, 680, 0.08, "sine", 0.032);
-      } else if (kind === "shot"){             /* 사진 — 찰칵 */
-        sfxTone(t, 1650, 0.045, "square", 0.026);
-        sfxTone(t + 0.05, 900, 0.07, "square", 0.022, 620);
-      } else if (kind === "zone"){             /* 존으로 — 뿅 */
-        sfxTone(t, 523.25, 0.12, "sine", 0.042, 784);
-      } else {                                  /* 기본 톡 */
-        sfxTone(t, 720, 0.06, "sine", 0.036, 560);
-      }
+      el.currentTime = 0;
+      var p = el.play();
+      if (p && p.catch) p.catch(function(){});
     } catch (e){ /* 소리가 안 나도 그대로 쓴다 */ }
   }
 
   /* --------------------------------------------------- 라운지 BGM */
-  /* 외부 음원 없이 Web Audio 로 그리는 잔잔한 코드 루프 (저작권 걱정 없음) */
-  var BGM = { ctx: null, bus: null, on: false, timer: null, bar: 0, nextT: 0 };
-  var BGM_BAR = 3.2;
-  var BGM_CHORDS = [
-    [130.81, 164.81, 196.00, 246.94],   /* Cmaj7 */
-    [110.00, 130.81, 164.81, 196.00],   /* Am7 */
-    [ 87.31, 130.81, 174.61, 220.00],   /* Fmaj7 */
-    [ 98.00, 123.47, 146.83, 196.00]    /* G6 */
-  ];
-  var BGM_MEL = [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33];
+  /* 직접 만든 19.2초 루프(bgm.mp3)를 <audio loop> 로 재생한다.
+     · 아이폰 사파리·홈 화면 앱에서 하드웨어 무음 스위치(무음모드)가 켜져 있어도
+       소리가 나오려면 파일을 <audio> 로 재생하고, 재생 직전에
+       navigator.audioSession.type = "playback" 으로 두어야 한다.
+     · BGM 이 꺼져 있으면 효과음은 'ambient' 세션이라 무음모드에서 조용해진다. */
+  var BGM = { el: null, on: false };
 
-  /* BGM 설정 — 사용자가 '끄기'를 누른 적이 없으면 늘 켜짐으로 시작한다. */
   var BGM_KEY = "lounge.bgm.v1";
   function bgmPref(){
     try { return localStorage.getItem(BGM_KEY) !== "off"; } catch (e){ return true; }
   }
   function bgmSavePref(on){
     try { localStorage.setItem(BGM_KEY, on ? "on" : "off"); } catch (e){}
+  }
+
+  function bgmEl(){
+    if (!BGM.el) BGM.el = $("bgmAudio");
+    return BGM.el;
+  }
+
+  /* 아이폰 오디오 세션: 'playback' 이면 무음 스위치를 무시하고 재생된다 */
+  function bgmSession(on){
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "ambient";
+    } catch (e){}
   }
 
   function bgmSet(on){
@@ -13538,122 +13525,43 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.setAttribute("aria-label", on ? "라운지 배경음악 끄기" : "라운지 배경음악 켜기");
     }
-    if (l) l.textContent = on ? "BGM 켜짐·캐롤" : "🎵 BGM";
+    if (l) l.textContent = on ? "BGM 켜짐" : "🎵 BGM";
   }
 
-  function bgmNote(t, freq, dur, vol, type){
-    var c = BGM.ctx;
-    if (!c || !BGM.bus) return;
-    var o = c.createOscillator();
-    var g = c.createGain();
-    o.type = type || "sine";
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.5, dur * 0.35));
-    g.gain.linearRampToValueAtTime(vol * 0.62, t + dur * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(BGM.bus);
-    o.start(t); o.stop(t + dur + 0.05);
-  }
-
-  /* 저작권 없는 캐롤 — 퍼블릭 도메인 징글벨 멜로디를 종소리로 합성 (가사 없음) */
-  var CAROL = [
-    [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0],
-    [659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0],
-    [698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25],
-    [659.25, 587.33, 587.33, 659.25, 587.33, 783.99, 0, 0],
-    [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0],
-    [659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0],
-    [698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25],
-    [783.99, 783.99, 698.46, 587.33, 523.25, 0, 0, 0]
-  ];
-  function bgmCarolBar(t, i){
-    var notes = CAROL[i % CAROL.length];
-    var step = BGM_BAR / 8;
-    notes.forEach(function(freq, k){
-      if (!freq) return;
-      bgmNote(t + k * step, freq, step * 1.7, 0.052, "triangle");
-      bgmNote(t + k * step, freq * 2, step * 0.9, 0.018, "sine");   /* 종소리 배음 */
-    });
-    bgmNote(t, 130.81, BGM_BAR * 0.95, 0.06, "sine");
-    bgmNote(t + BGM_BAR / 2, 196.00, BGM_BAR * 0.45, 0.045, "sine");
-  }
-  function bgmBar(t, i){
-    /* 코드 루프 8마디 + 캐롤 8마디가 계속 반복된다 */
-    if ((i % 16) >= 8){ bgmCarolBar(t, i % 8); return; }
-    var ch = BGM_CHORDS[i % BGM_CHORDS.length];
-    var k;
-    for (k = 0; k < ch.length; k++){
-      bgmNote(t + k * 0.04, ch[k], BGM_BAR * 0.98, 0.055, k === 0 ? "triangle" : "sine");
-      bgmNote(t + k * 0.04, ch[k] * 2, BGM_BAR * 0.9, 0.020, "sine");
-    }
-    /* 낮게 깔리는 베이스 */
-    bgmNote(t, ch[0] / 2, BGM_BAR * 0.95, 0.075, "sine");
-    /* 성긴 멜로디 — 매 마디 두 음만 */
-    var m1 = BGM_MEL[(i * 2) % BGM_MEL.length];
-    var m2 = BGM_MEL[(i * 2 + 5) % BGM_MEL.length];
-    bgmNote(t + BGM_BAR * 0.26, m1, 1.1, 0.030, "sine");
-    bgmNote(t + BGM_BAR * 0.62, m2, 1.3, 0.024, "sine");
-  }
-
+  /* 켜기 — 사람이 만진 순간(터치·클릭) 안에서 불러야 한다. */
   function bgmStart(silent){
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC){ if (!silent) toast("이 화면에서는 소리가 안 나요"); return false; }
+    var el = bgmEl();
+    if (!el){ if (!silent) toast("이 화면에서는 소리가 안 나요"); return false; }
+    bgmSession(true);
+    var p = null;
     try {
-      if (!BGM.ctx) BGM.ctx = new AC();
-      if (BGM.ctx.state === "suspended") BGM.ctx.resume();
-      var c = BGM.ctx;
-      var bus = c.createGain();
-      bus.gain.setValueAtTime(0.0001, c.currentTime);
-      bus.gain.linearRampToValueAtTime(0.85, c.currentTime + 1.2);
-      var lp = c.createBiquadFilter();
-      lp.type = "lowpass"; lp.frequency.value = 2100; lp.Q.value = 0.4;
-      var delay = c.createDelay(1.0);
-      delay.delayTime.value = BGM_BAR / 2;
-      var fb = c.createGain(); fb.gain.value = 0.18;
-      var wet = c.createGain(); wet.gain.value = 0.14;
-      bus.connect(lp); lp.connect(c.destination);
-      bus.connect(delay); delay.connect(fb); fb.connect(delay);
-      delay.connect(wet); wet.connect(c.destination);
-      BGM.bus = bus;
-      BGM.bar = 0;
-      BGM.nextT = c.currentTime + 0.15;
-      bgmSet(true);
-      bgmTick();
-      if (BGM.timer) clearInterval(BGM.timer);
-      BGM.timer = setInterval(bgmTick, 800);
-      return true;
+      el.volume = 1;
+    } catch (e){}
+    try {
+      p = el.play();
     } catch (e){
       bgmSet(false);
-      if (!silent) toast("이 화면에서는 소리가 안 나요");
+      if (!silent) toast("소리를 켜지 못했어요");
       return false;
     }
-  }
-
-  function bgmTick(){
-    if (!BGM.on || !BGM.ctx) return;
-    var c = BGM.ctx;
-    if (c.state === "suspended") return;
-    var guard = 0;
-    while (BGM.nextT < c.currentTime + BGM_BAR * 1.4 && guard < 4){
-      bgmBar(BGM.nextT, BGM.bar++);
-      BGM.nextT += BGM_BAR;
-      guard++;
+    bgmSet(true);
+    if (p && p.catch){
+      p.catch(function(){
+        /* 아직 재생이 막혀 있으면 다음 터치를 기다린다 */
+        bgmSet(false);
+        if (!silent) toast("한 번 더 눌러 주세요");
+      });
     }
+    return true;
   }
 
   function bgmStop(){
     bgmSet(false);
-    if (BGM.timer){ clearInterval(BGM.timer); BGM.timer = null; }
-    var c = BGM.ctx, bus = BGM.bus;
-    BGM.bus = null;
-    if (c && bus){
-      try {
-        bus.gain.cancelScheduledValues(c.currentTime);
-        bus.gain.setValueAtTime(bus.gain.value || 0.8, c.currentTime);
-        bus.gain.linearRampToValueAtTime(0.0001, c.currentTime + 0.5);
-      } catch (e){}
+    var el = bgmEl();
+    if (el){
+      try { el.pause(); } catch (e){}
     }
+    bgmSession(false);          /* BGM 이 꺼지면 효과음은 무음모드를 따른다 */
   }
 
   function bgmToggle(){
@@ -13667,31 +13575,62 @@
     }
   }
 
-  /* 처음 화면에서는 버튼을 '🎵 BGM 켜짐'으로 두고, 첫 터치에서 소리를 낸다.
-     (아이폰은 사람이 만진 뒤에만 소리를 내기 때문) */
+  /* 처음 화면에서는 버튼을 'BGM 켜짐'으로 두고, 첫 터치에서 시작한다.
+     (아이폰은 사람이 만진 뒤에만 소리를 낸다) */
   function bgmArm(){
     if (!bgmPref()){ bgmSet(false); return; }
     bgmSet(true);
-    if (!(window.AudioContext || window.webkitAudioContext)) return;   /* 소리 없는 화면 */
-    var kick = function (ev){
-      if (ev && ev.target && ev.target.closest && ev.target.closest("#bgmBtn")){
-        /* BGM 버튼을 직접 누른 경우엔 그 버튼이 알아서 켠다 */
-        document.removeEventListener("pointerdown", kick, true);
-        document.removeEventListener("touchstart", kick, true);
-        document.removeEventListener("keydown", kick, true);
-        return;
-      }
+    var el = bgmEl();
+    if (!el) return;
+    try { el.load(); } catch (e){}
+
+    var off = function (){
       document.removeEventListener("pointerdown", kick, true);
       document.removeEventListener("touchstart", kick, true);
+      document.removeEventListener("click", kick, true);
       document.removeEventListener("keydown", kick, true);
-      if (BGM.on || !bgmPref()) return;
-      bgmStart(true);                  /* 첫 터치에서 조용히 시작 */
-      if (BGM.on) S.bgmArmed = true;
+    };
+    var kick = function (ev){
+      if (ev && ev.target && ev.target.closest && ev.target.closest("#bgmBtn")){
+        off();                          /* BGM 버튼이 직접 켠다 */
+        return;
+      }
+      if (!bgmPref()){ off(); return; }
+      bgmSession(true);
+      var p = null;
+      try { p = el.play(); } catch (e){ p = null; }
+      if (p && p.then){
+        p.then(function(){
+          off();
+          bgmSet(true);
+        }).catch(function(){ /* 다음 터치에 다시 */ });
+      } else {
+        off();
+        bgmSet(!el.paused);
+      }
     };
     document.addEventListener("pointerdown", kick, true);
     document.addEventListener("touchstart", kick, true);
+    document.addEventListener("click", kick, true);
     document.addEventListener("keydown", kick, true);
   }
+
+  /* 아이폰에서 앱을 잠깐 벗어났다 오면 브라우저가 소리를 멈춰 둔다 → 다시 튼다 */
+  function bgmResume(){
+    if (!bgmPref()) return;
+    var el = bgmEl();
+    if (!el || !el.paused) return;
+    bgmSession(true);
+    try {
+      var p = el.play();
+      if (p && p.catch) p.catch(function(){});
+    } catch (e){}
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible") bgmResume();
+  });
+  window.addEventListener("pageshow", bgmResume);
+  window.addEventListener("focus", bgmResume);
 
   /* --------------------------------------------------- 창밖 날씨 */
   var WX_EMOJI = {
